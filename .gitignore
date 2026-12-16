@@ -1,0 +1,21 @@
+# 规划过程稿（含计划、归档、调研、草图、候选图、脚本）——不入仓库
+/00_plan/
+
+# 个人数据：测试素材、导出结果、个人素材包草稿、个人配置
+/local/
+config.local.toml
+
+# Rust 构建产物
+/target/
+**/*.rs.bk
+
+# 素材生产中间产物
+*.aseprite
+*.psd
+*.xcf
+
+# 系统与编辑器杂项
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
