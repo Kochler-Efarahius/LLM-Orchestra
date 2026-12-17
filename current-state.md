@@ -9,7 +9,8 @@
 - M1-01 工作区与 13 个 crate（996edab）、M1-06 隐私工具（f826f96）、M1-02 布局（0df515b）、M1-07 无窗口快照（c6a1dc1）、M1-10 语言包（b6fe517）已有提交。18 种语言 zh-Hans 默认，键集合一致由单测把关；设置窗已接真实语言单选，切换暂不持久化（留给 M6）。译文为机翻初稿，M6-03 统一校对。
 - 设置窗验收修复（用户反馈后）：18 包补 settings-section-theme 缺键，orch-ui 显式安装 Windows 系统字体回退链（雅黑/正黑/Malgun/游ゴシック/Segoe），orch-i18n 新增源码引用键防回归扫描，亮色经 ThemePreference::Light 钉死（eframe 0.38 无 follow_system_theme 字段，已源码核实）。字体子集化仍按规划留 M6-05。
 - M1-08 已收口（试用+复验两轮反馈全部落地）：子窗「归还」按钮删除、主窗占位取消（其余分区自动填充）、分区拖调上限放宽至 80..=4000（实际受窗口约束，舞台拖出后空缺可手动拉满），回收走拖回与关窗两条路径，btn-reembed/panel-detached-notice 死键清理，fmt/clippy/test 全绿。M1-09 换边已取消。
-- 下一项：M1-03 渲染最小闭环（2026-12-17 开工）→ M1-04 → M1-05。CI 口径已改为仅 main push 触发（2026-12-17 确认，PLAN 已同步）；run-app.cmd 保持本地（已进 .gitignore），完工后另做统一快捷启动方式。子窗「黑底」现象待用户截图定位（疑为 Windows 系统标题栏装饰），自绘亮色标题栏为 M7 候选。
+- M1-03 渲染最小闭环完成（2026-12-18）：舞台 PaintCallback 走 wgpu 清屏（深蓝黑）+ 居中品红测试矩形（占舞台约 60%），窗口路与 headless 快照共用同一回调（orch-render/src/stage.rs）；顺带修复 headless 读回行距错位 bug（宽度非 256 字节对齐时逐行错位，对 M1-04 离屏读回同样关键）；preview-placeholder 键已从 18 包删除。快照 local/shots/m1-03_stage_rect.png 验收。
+- 下一项：M1-04 离屏渲染 + straight alpha 读回（方案见 docs/tech.md：Rgba8UnormSrgb 纹理 + copy_texture_to_buffer、256 字节行距对齐、premultiplied→straight 转换）→ M1-05 CI（仅 main push 触发）。run-app.cmd 保持本地；子窗「黑底」仍待用户截图定位（疑系统标题栏装饰），自绘亮色标题栏为 M7 候选。
 - 已有远端 [LLM-Orchestra](https://github.com/Kochler-Efarahius/LLM-Orchestra)，本地目录名保留。直提 main + push，提交标题中文在前英文在后。
 
 ## 本轮规划
