@@ -1,0 +1,77 @@
+# M1-05 CI：GitHub Actions，Windows runner，仅 main push 触发——项目直提
+# main 运营（2026-12-17 用户确认），不设 PR 触发。
+#
+# 覆盖 fmt + clippy + test 三道门禁；test 步骤同时实际验证两件只在真实
+# Windows 环境才能确认的事：
+#
+# 1. 渲染后端 DX12/WARP：windows-latest 无独显，wgpu 的 DX12 后端经 DXGI
+#    枚举到的适配器就是 WARP 软件光栅器（Microsoft Basic Render Driver）；
+#    kittest 快照测试的默认适配器选择器还显式优先 CPU 设备类型（即 WARP），
+#    见 egui_kittest src/wgpu.rs 的 default_wgpu_setup。方案出处：M1-07
+#    提案、docs/tech.md「headless 验收（A33 已定）」——CI 后端可行性在
+#    M1-05 用 Windows runner、DX12/WARP 实际验证，orch-render 全部离屏
+#    与 kittest 测试在本 job 跑通即为验证通过。
+#    注：下面的 WGPU_BACKEND 环境变量目前是防御性声明——wgpu 30 只有
+#    `*_from_env()` 构造器才读它，而 orch-render 现用 `Instance::default()`
+#    （固定 Backends::all()）、egui-wgpu 默认描述符也固定不读环境变量；
+#    若日后切到 from_env 构造器，此变量即刻生效（强制 DX12、禁
+#    Vulkan/GL），无需改 workflow。
+#
+# 2. 中文字体：windows-latest 自带微软雅黑 / 微軟正黑體 / Malgun Gothic /
+#    Yu Gothic / Segoe UI 全套系统字体，orch_ui::fonts
+#    （crates/orch-ui/src/fonts.rs）按固定候选表显式安装同一条回退链，
+#    缺某个候选文件就静默跳过。CI 的 i18n 与快照测试会实际验证这条链，
+#    故不额外加装字体步骤，跑不过再补。
+name: CI
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    # 兜底超时：首跑无缓存要在 2 核 runner 上全量编译 eframe/wgpu 依赖树，
+    # 平时增量远用不了这么多。
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Rust stable 工具链 + fmt/clippy 组件（下两步门禁需要）。
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      # 依赖缓存：rust-cache v2 默认同时缓存 ~/.cargo 与工作区 target
+      # （cache-targets 默认开），并自动设 CARGO_INCREMENTAL=0，不再另配。
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Format check
+        run: cargo fmt --all -- --check
+
+      # workspace lints 里 clippy all = "warn"，这里统一升格为错误。
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+# 测试。-j 2 限编译/测试并行度防内存不足：本机全量并行曾报
+# os error 1455（页面文件耗尽，current-state.md M1-04 记录，-j 2 可
+# 过）；GitHub 的 windows runner 只有 2 核 7GB，比本机更紧。
+      # WGPU_BACKEND 见文件头注释。快照 PNG 落 local/shots/
+      # （save_png_rgba8 会自建目录），失败时由下一步上传。
+      - name: Test
+        run: cargo test --workspace -j 2
+        env:
+          WGPU_BACKEND: dx12
+
+      # 测试失败时把快照 PNG 传出来供肉眼诊断；若失败发生在落盘之前，
+      # 目录为空或不存在也不报错（不干扰真实失败原因）。
+      - name: Upload snapshot artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snapshot-shots
+          path: local/shots/
+          if-no-files-found: ignore

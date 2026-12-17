@@ -567,6 +567,12 @@ pub fn save_png_rgba8(
     );
     let img = image::RgbaImage::from_raw(width, height, rgba.to_vec())
         .expect("from_raw 在长度校验后不会失败");
+    // 父目录不存在就自建：`img.save` 不会创建目录，而 `local/` 不进仓库，
+    // CI（干净 checkout）与本机首次跑测试时 `local/shots/` 都不存在。
+    // 所有快照测试「先落盘再断言」的设计依赖这一步总能成功（M1-05 CI）。
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(image::ImageError::IoError)?;
+    }
     img.save(path)
 }
 
