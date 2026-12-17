@@ -26,6 +26,7 @@ btn-inspector-settings = ⚙
 ## Finestra delle impostazioni
 settings-title = Impostazioni
 settings-section-language = Lingua
+settings-section-theme = Tema
 settings-theme-light = Chiaro
 settings-theme-dark = Scuro
 settings-btn-close = Chiudi

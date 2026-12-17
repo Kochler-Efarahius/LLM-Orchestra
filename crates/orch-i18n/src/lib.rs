@@ -238,6 +238,8 @@ fn translate(lang: &str, key: &str, args: Option<&FluentArgs>) -> Option<String>
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
+    use std::fs;
+    use std::path::{Path, PathBuf};
     use std::sync::{Mutex, MutexGuard};
 
     use fluent_syntax::ast::Entry;
@@ -392,5 +394,124 @@ mod tests {
     fn endonym_lookup_matches_language_list() {
         assert_eq!(language_endonym("en"), "English");
         assert_eq!(language_endonym("zh-Hans"), "简体中文");
+    }
+
+    /// 从一段 Rust 源码里提取全部翻译键字面量：识别非标识符前缀的
+    /// `t(“…”)` 与 `t_with(“…”)` 两种调用形态（`(` 与引号之间允许换行
+    /// 缩进，键名必须是普通字符串字面量）。
+    ///
+    /// 手写扫描器而非正则 crate：模式足够简单，不为此引新依赖。注释里的
+    /// 示例若恰好引用真实键也会被扫到（如本文件 doc 注释），它们引用的
+    /// 都是真实键，不影响判定；键名含转义时按转义对整体跳过。
+    fn extract_translation_keys(source: &str) -> Vec<String> {
+        fn is_ident_byte(byte: u8) -> bool {
+            byte.is_ascii_alphanumeric() || byte == b'_'
+        }
+        let bytes = source.as_bytes();
+        let mut keys = Vec::new();
+        let mut i = 0usize;
+        while i < bytes.len() {
+            // 只在 't'（ASCII 字节，必为字符边界）处尝试匹配，避免在
+            // 多字节字符（中文注释等）中间按字节切字符串导致 panic。
+            if bytes[i] == b't' && (i == 0 || !is_ident_byte(bytes[i - 1])) {
+                let rest = &source[i..];
+                // 用 concat! 拼出调用形态：源码里不能出现连续的调用字面，
+                // 否则本扫描器会匹配到自己的模式表（提取出假键）。
+                let prefix = [concat!("t", "_with("), concat!("t", "(")]
+                    .into_iter()
+                    .find(|&candidate| rest.starts_with(candidate));
+                if let Some(prefix) = prefix {
+                    let raw = &source[i + prefix.len()..];
+                    let trimmed = raw.trim_start(); // 容忍括号后换行缩进
+                    if let Some(content) = trimmed.strip_prefix('"') {
+                        let mut key = String::new();
+                        let mut chars = content.char_indices();
+                        let mut close = None;
+                        while let Some((offset, ch)) = chars.next() {
+                            match ch {
+                                '\\' => {
+                                    chars.next(); // 转义对整体跳过
+                                }
+                                '"' => {
+                                    close = Some(offset);
+                                    break;
+                                }
+                                other => key.push(other),
+                            }
+                        }
+                        if let Some(offset) = close {
+                            keys.push(key);
+                            let ws = raw.len() - trimmed.len();
+                            // 跳过前缀 + 空白 + 开引号 + 键内容 + 闭引号。
+                            i += prefix.len() + ws + 1 + offset + 1;
+                            continue;
+                        }
+                    }
+                    // 形态不符（变量键名、没闭合等）：跳过这个调用点继续扫。
+                    i += prefix.len();
+                    continue;
+                }
+            }
+            i += 1;
+        }
+        keys
+    }
+
+    /// 递归收集目录下的 .rs 文件（跳过构建产物 target）。
+    fn collect_rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
+        for entry in fs::read_dir(dir).expect("读 crates/ 目录应成功") {
+            let path = entry.expect("读目录项应成功").path();
+            if path.is_dir() {
+                if path.file_name().is_some_and(|name| name == "target") {
+                    continue;
+                }
+                collect_rs_files(&path, out);
+            } else if path.extension().is_some_and(|ext| ext == "rs") {
+                out.push(path);
+            }
+        }
+    }
+
+    /// 防回归：crates/ 下所有 .rs 源文件里引用的翻译键必须存在于简中语言包。
+    ///
+    /// 背景：视图层只写键名，`t()` 对缺失键原样返回键名——一旦视图引用了
+    /// 语言包里不存在的键，键名字面量会被直接画到界面上（设置窗曾因此渲染
+    /// 出 settings-section-theme）。本测试扫描全部调用点兜住这类缺键。
+    #[test]
+    fn every_referenced_key_exists_in_zh_hans() {
+        let crates_dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .and_then(Path::parent)
+            .expect("CARGO_MANIFEST_DIR 应形如 …/crates/orch-i18n")
+            .join("crates");
+        assert!(
+            crates_dir.is_dir(),
+            "crates/ 目录应存在：{}",
+            crates_dir.display()
+        );
+
+        let zh_keys: BTreeSet<&str> = ftl_message_ids(zh_hans_source()).into_iter().collect();
+        let mut files = Vec::new();
+        collect_rs_files(&crates_dir, &mut files);
+        assert!(files.len() >= 13, "扫描到的源文件过少：{}", files.len());
+
+        let mut referenced = 0usize;
+        for path in &files {
+            let source = fs::read_to_string(path)
+                .unwrap_or_else(|err| panic!("读取失败 {}: {err}", path.display()));
+            for key in extract_translation_keys(&source) {
+                assert!(
+                    zh_keys.contains(key.as_str()),
+                    "{} 引用的键 {key:?} 不在 zh-Hans 语言包里",
+                    path.display()
+                );
+                referenced += 1;
+            }
+        }
+        // 扫描器或目录失效时这里会掉下去（当前视图层真实调用约 70 处）。
+        assert!(
+            referenced >= 50,
+            "提取到的键调用过少（{referenced}），扫描器可能失效"
+        );
     }
 }

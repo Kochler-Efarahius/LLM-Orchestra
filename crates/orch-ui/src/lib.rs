@@ -7,6 +7,7 @@ use orch_render as _;
 use orch_scene as _;
 
 pub mod app;
+pub mod fonts;
 pub mod layout;
 pub mod tearout;
 pub mod viewports;

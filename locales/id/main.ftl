@@ -26,6 +26,7 @@ btn-inspector-settings = ⚙
 ## Jendela pengaturan
 settings-title = Pengaturan
 settings-section-language = Bahasa
+settings-section-theme = Tema
 settings-theme-light = Terang
 settings-theme-dark = Gelap
 settings-btn-close = Tutup

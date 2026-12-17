@@ -26,6 +26,7 @@ btn-inspector-settings = ⚙
 ## Instellingenvenster
 settings-title = Instellingen
 settings-section-language = Taal
+settings-section-theme = Thema
 settings-theme-light = Licht
 settings-theme-dark = Donker
 settings-btn-close = Sluiten

@@ -26,6 +26,7 @@ btn-inspector-settings = ⚙
 ## Ayarlar penceresi
 settings-title = Ayarlar
 settings-section-language = Dil
+settings-section-theme = Tema
 settings-theme-light = Açık
 settings-theme-dark = Koyu
 settings-btn-close = Kapat

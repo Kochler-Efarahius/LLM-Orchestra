@@ -27,6 +27,7 @@ btn-inspector-settings = ⚙
 ## 设置窗口
 settings-title = 设置
 settings-section-language = 语言
+settings-section-theme = 主题
 settings-theme-light = 亮色
 settings-theme-dark = 暗色
 settings-btn-close = 关闭

@@ -26,6 +26,7 @@ btn-inspector-settings = ⚙
 ## 설정 창
 settings-title = 설정
 settings-section-language = 언어
+settings-section-theme = 테마
 settings-theme-light = 라이트
 settings-theme-dark = 다크
 settings-btn-close = 닫기

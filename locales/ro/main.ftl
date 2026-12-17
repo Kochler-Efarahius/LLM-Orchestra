@@ -26,6 +26,7 @@ btn-inspector-settings = ⚙
 ## Fereastra de setări
 settings-title = Setări
 settings-section-language = Limbă
+settings-section-theme = Temă
 settings-theme-light = Luminos
 settings-theme-dark = Întunecat
 settings-btn-close = Închideți

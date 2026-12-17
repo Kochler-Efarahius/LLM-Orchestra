@@ -31,47 +31,6 @@ fn shots_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../local/shots")
 }
 
-/// 给 harness 的 Context 挂一枚系统中文黑体作 fallback：egui 自带字体只有
-/// Ubuntu-Light，而占位文案是简体中文，kittest 默认缺字形即 panic。
-/// 桌面 eframe 由系统字体 provider 兜底，这里对齐同一观感：拉丁仍走自带字体。
-fn install_cjk_fonts(ctx: &egui::Context) {
-    const CJK_CANDIDATES: &[&str] = &[
-        r"C:\Windows\Fonts\simhei.ttf",
-        r"C:\Windows\Fonts\Deng.ttf",
-        r"C:\Windows\Fonts\msyh.ttc",
-    ];
-    // 符号兜底：检查器齿轮 ⚙（U+2699）等，中文黑体里也没有。
-    const SYMBOL_CANDIDATES: &[&str] = &[r"C:\Windows\Fonts\seguisym.ttf"];
-
-    let cjk = CJK_CANDIDATES
-        .iter()
-        .find_map(|font_path| std::fs::read(font_path).ok())
-        .expect("headless 快照需要一枚系统中文黑体（simhei/Deng/msyh），未找到");
-    let symbol = SYMBOL_CANDIDATES
-        .iter()
-        .find_map(|font_path| std::fs::read(font_path).ok());
-
-    let mut fonts = egui::FontDefinitions::default();
-    let mut insert_fallback = |name: &str, bytes: Vec<u8>| {
-        fonts.font_data.insert(
-            name.to_owned(),
-            std::sync::Arc::new(egui::FontData::from_owned(bytes)),
-        );
-        for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
-            fonts
-                .families
-                .entry(family)
-                .or_default()
-                .push(name.to_owned());
-        }
-    };
-    insert_fallback("cjk_fallback", cjk);
-    if let Some(symbol) = symbol {
-        insert_fallback("symbol_fallback", symbol);
-    }
-    ctx.set_fonts(fonts);
-}
-
 /// 主窗外接矩形：1600×900 @ 屏幕原点（与 harness 窗口、桌面入口的
 /// with_position 一致；kittest 不填 outer_rect，这里按 egui-winit 在
 /// Windows 上的真实行为注入等价矩形）。
@@ -91,7 +50,9 @@ fn drag_back_returns_detached_panel_to_original_slot() {
     let shared_for_app = shared.clone();
     let mut harness = egui_kittest::Harness::builder()
         .with_size(egui::vec2(1600.0, 900.0))
-        .with_context_setup(install_cjk_fonts)
+        // 字体与产品 App 初始化走同一入口（orch_ui::fonts）：18 语言字形
+        // 兜底，保证快照字形与真机一致。kittest 缺字形即 panic，兜底必须先挂。
+        .with_context_setup(orch_ui::fonts::install)
         // 音轨的工程下拉 ComboBox 尚无 accessible name，属既有产物（M1-07 同款
         // 处理）；本任务不重构 UI，等后续 UI 任务补名后再开这项检查。
         .with_accessibility_check(false)

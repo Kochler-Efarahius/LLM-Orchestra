@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use eframe::egui;
 
+use crate::fonts;
 use crate::layout;
 use crate::tearout::{DockAction, DragOutcome, PanelId};
 use crate::viewports;
@@ -84,7 +85,12 @@ impl AppShell {
     pub fn with_shared_state(cc: &eframe::CreationContext<'_>, state: Arc<Mutex<UiState>>) -> Self {
         // 库默认是跟随系统（ThemePreference::System），这里显式钉死亮色，
         // 使全局样式落到 egui 的 Visuals::light()，不依赖库默认值。
+        // ThemePreference::Light 一经设定，egui 对 RawInput::system_theme
+        // （系统暗色）不再理会，真机窗口内容与标题栏都不会随系统翻暗。
         cc.egui_ctx.set_theme(egui::Theme::Light);
+        // 18 语言字形兜底（中文/韩文/日文/拉丁扩展/符号）；快照测试走同一
+        // 入口（见 [`crate::fonts`]），保证快照观感与真机一致。
+        fonts::install(&cc.egui_ctx);
         Self { state }
     }
 
@@ -152,6 +158,16 @@ impl eframe::App for AppShell {
 }
 
 /// 启动 eframe 桌面窗口（wgpu 渲染为 eframe 默认 feature，无需显式开启）。
+///
+/// 亮色钉死说明（M1 设置窗修复核实 eframe 0.38.1 源码）：本版 `NativeOptions`
+/// 已没有 `follow_system_theme` / `default_theme` 字段，跟随系统与否由
+/// egui 的 `ThemePreference` 决定——默认 `System` 会吃 `RawInput::system_theme`
+/// （Windows 暗色会翻暗）。钉死动作在 App 创建闭包里完成：
+/// [`AppShell::new`] → [`AppShell::with_shared_state`] 里
+/// `ctx.set_theme(Theme::Light)`，即 `ThemePreference::Light`，此后系统主题
+/// 变化只更新输入不改变样式；egui 还会依该偏好对原生窗口下发
+/// `ViewportCommand::SetTheme(Light)`，标题栏同样保持亮色。子窗口共用同一
+/// Context，一并生效。`ViewportBuilder` 在本版没有主题相关项。
 ///
 /// # Errors
 /// 图形上下文初始化失败时原样返回 eframe 的错误。

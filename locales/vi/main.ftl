@@ -26,6 +26,7 @@ btn-inspector-settings = ⚙
 ## Cửa sổ cài đặt
 settings-title = Cài đặt
 settings-section-language = Ngôn ngữ
+settings-section-theme = Chủ đề
 settings-theme-light = Sáng
 settings-theme-dark = Tối
 settings-btn-close = Đóng
