@@ -23,8 +23,10 @@ use crate::tearout::PanelId;
 
 /// 左右面板的默认宽度（PLAN 第 5 节：左右各 320，与彼此等宽）。
 const SIDE_DEFAULT_SIZE: f32 = 320.0;
-/// 左右面板可拖调的宽度范围。
-const SIDE_SIZE_RANGE: std::ops::RangeInclusive<f32> = 200.0..=480.0;
+/// 分隔条可拖调的尺寸范围（左/右面板宽度与时间轴高度共用）：下限只防
+/// 「拉没」，上限接近不限——面板尺寸跟随分隔条上的指针位置，指针出不了
+/// 窗口，egui 又会把面板钳在可用空间内，实际比例只受窗口大小约束。
+const PANEL_SIZE_RANGE: std::ops::RangeInclusive<f32> = 80.0..=4000.0;
 /// 音轨色标占位色（M1 任意四色，正式色板待设计定稿；彩色只出现在舞台与音轨色标）。
 const TRACK_CHIP_COLORS: [Color32; 4] = [
     Color32::from_rgb(0x2E, 0x9E, 0x8F),
@@ -96,7 +98,7 @@ pub fn timeline(ui: &mut egui::Ui, state: &mut UiState) {
     egui::Panel::bottom("orch_timeline")
         .resizable(true)
         .default_size(120.0)
-        .size_range(80.0..=220.0)
+        .size_range(PANEL_SIZE_RANGE)
         .show(ui, |ui| {
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                 if panel_label(ui, t("timeline-title")).drag_started() {
@@ -170,7 +172,7 @@ pub fn left_tracks(ui: &mut egui::Ui, state: &mut UiState) {
     egui::Panel::left("orch_tracks_panel")
         .resizable(true)
         .default_size(SIDE_DEFAULT_SIZE)
-        .size_range(SIDE_SIZE_RANGE)
+        .size_range(PANEL_SIZE_RANGE)
         .show_collapsible(ui, &mut left_open, |ui| {
             // 底部按钮组：面板内先加 Panel::bottom 才贴住面板底缘。
             egui::Panel::bottom("orch_tracks_footer").show(ui, |ui| {
@@ -244,7 +246,7 @@ pub fn right_inspector(ui: &mut egui::Ui, state: &mut UiState) {
     egui::Panel::right("orch_inspector_panel")
         .resizable(true)
         .default_size(SIDE_DEFAULT_SIZE)
-        .size_range(SIDE_SIZE_RANGE)
+        .size_range(PANEL_SIZE_RANGE)
         .show_collapsible(ui, &mut right_open, |ui| {
             ui.horizontal(|ui| {
                 if ui.small_button(t("btn-panel-collapse-right")).clicked() {
