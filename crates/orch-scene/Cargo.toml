@@ -1,0 +1,11 @@
+[package]
+name = "orch-scene"
+version = "0.1.0"
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+orch-core = { path = "../orch-core" }
+orch-seating = { path = "../orch-seating" }

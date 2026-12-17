@@ -1,0 +1,11 @@
+[package]
+name = "orch-export"
+version = "0.1.0"
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+orch-core = { path = "../orch-core" }
+orch-render = { path = "../orch-render" }

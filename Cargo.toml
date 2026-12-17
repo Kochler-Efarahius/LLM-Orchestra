@@ -1,0 +1,26 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/orch-core",
+    "crates/orch-audio",
+    "crates/orch-midi",
+    "crates/orch-i18n",
+    "crates/orch-rig",
+    "crates/orch-perform",
+    "crates/orch-conduct",
+    "crates/orch-seating",
+    "crates/orch-scene",
+    "crates/orch-render",
+    "crates/orch-export",
+    "crates/orch-ui",
+    "crates/orch-app",
+]
+
+[workspace.package]
+edition = "2024"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+all = "warn"

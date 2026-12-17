@@ -1,0 +1,14 @@
+[package]
+name = "orch-app"
+version = "0.1.0"
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+orch-core = { path = "../orch-core" }
+orch-audio = { path = "../orch-audio" }
+orch-midi = { path = "../orch-midi" }
+orch-export = { path = "../orch-export" }
+orch-ui = { path = "../orch-ui" }

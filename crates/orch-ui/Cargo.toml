@@ -1,0 +1,13 @@
+[package]
+name = "orch-ui"
+version = "0.1.0"
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+orch-core = { path = "../orch-core" }
+orch-i18n = { path = "../orch-i18n" }
+orch-scene = { path = "../orch-scene" }
+orch-render = { path = "../orch-render" }
