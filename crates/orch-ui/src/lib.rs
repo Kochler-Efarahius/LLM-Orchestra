@@ -1,15 +1,13 @@
 //! orch-ui：egui 界面；自绘舞台通过 PaintCallback 叠加在同一窗口，
-//! 界面文字只写键名，文案经 orch-i18n 解析（M1-02 阶段先集中在 placeholders.rs）。
+//! 界面文字只写键名，文案经 orch-i18n 从 `locales/` 解析（M1-10 起）。
 
 // 占位引用：把声明的架构依赖边固定进代码，真实实现落地前保持依赖不悬空。
 use orch_core as _;
-use orch_i18n as _;
 use orch_render as _;
 use orch_scene as _;
 
 pub mod app;
 pub mod layout;
-pub mod placeholders;
 pub mod tearout;
 pub mod viewports;
 

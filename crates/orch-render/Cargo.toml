@@ -17,4 +17,5 @@ wgpu.workspace = true
 egui_kittest = { workspace = true, features = ["wgpu", "eframe"] }
 eframe.workspace = true
 image.workspace = true
+orch-i18n = { path = "../orch-i18n" }
 orch-ui = { path = "../orch-ui" }

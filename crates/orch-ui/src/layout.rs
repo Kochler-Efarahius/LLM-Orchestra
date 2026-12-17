@@ -4,6 +4,9 @@
 //! 因此顺序是：顶栏（最顶）→ 时间轴（通栏，最底）→ 音轨 → 检查器 → 舞台。
 //! 左右面板只到时间轴上缘，与草图 v3 一致。
 //!
+//! 界面文字只写键名（项目硬性约定）：这里的每一处文案都是
+//! `t(key)` / `t_with(key, …)`，译文在 `locales/<语言标签>/main.ftl`。
+//!
 //! 四区标题都是加粗标签，同时充当 tear-out 的拖动手柄（A35）：
 //! 按住标签拖出主窗边界即分离为独立子窗口，原区域显示
 //! [`detached_placeholder`] 占位（迁移逻辑见 [`crate::tearout`]）。
@@ -12,9 +15,9 @@ use std::cell::Cell;
 
 use eframe::egui;
 use eframe::egui::{Align2, Color32, FontId, Sense, pos2, vec2};
+use orch_i18n::{current_language, language_endonym, t, t_with};
 
 use crate::app::UiState;
-use crate::placeholders as ph;
 use crate::tearout::{DockAction, PanelId};
 
 /// 左右面板的默认宽度（PLAN 第 5 节：左右各 320，与彼此等宽）。
@@ -28,13 +31,21 @@ const TRACK_CHIP_COLORS: [Color32; 4] = [
     Color32::from_rgb(0x5B, 0x7F, 0xC0),
     Color32::from_rgb(0xA5, 0x62, 0xA0),
 ];
-/// 表情图例圆点占位色，与 [`ph::LEGEND_ITEMS`] 一一对应。
+/// 表情图例圆点占位色，与 [`LEGEND_KEYS`] 一一对应。
 const LEGEND_COLORS: [Color32; 5] = [
     Color32::from_rgb(0x8A, 0x8A, 0x8A),
     Color32::from_rgb(0x2E, 0x9E, 0x8F),
     Color32::from_rgb(0xC8, 0x8A, 0x3A),
     Color32::from_rgb(0xB0, 0x4A, 0x3C),
     Color32::from_rgb(0x5B, 0x7F, 0xC0),
+];
+/// 表情图例条目的键名（译文进语言包）。
+const LEGEND_KEYS: [&str; 5] = [
+    "legend-pp",
+    "legend-mf",
+    "legend-f",
+    "legend-ff",
+    "legend-distracted",
 ];
 
 /// ① 顶栏（窗口最顶）：软件显示名、状态、语言、版本，右端「设置」按钮。
@@ -50,14 +61,20 @@ pub fn top_bar(ui: &mut egui::Ui, state: &mut UiState) {
         .show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.set_min_height(24.0);
-                let _ = ui.strong(ph::STATUS_APP_NAME);
+                let _ = ui.strong(t("app-name"));
                 ui.separator();
-                ui.label(ph::STATUS_STATE_READY);
+                ui.label(t("status-ready"));
                 ui.separator();
-                ui.label(ph::STATUS_LANGUAGE);
-                ui.label(ph::STATUS_VERSION);
+                ui.label(t_with(
+                    "status-language",
+                    &[("lang", language_endonym(current_language()).into())],
+                ));
+                ui.label(t_with(
+                    "status-version",
+                    &[("version", env!("CARGO_PKG_VERSION").into())],
+                ));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button(ph::BTN_TOPBAR_SETTINGS).clicked() {
+                    if ui.button(t("btn-topbar-settings")).clicked() {
                         settings_clicked.set(true);
                     }
                 });
@@ -82,7 +99,7 @@ pub fn timeline(ui: &mut egui::Ui, state: &mut UiState) {
                 return;
             }
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                if panel_label(ui, ph::TIMELINE_TITLE).drag_started() {
+                if panel_label(ui, t("timeline-title")).drag_started() {
                     state.drag = Some(PanelId::Timeline);
                 }
                 ui.separator();
@@ -93,13 +110,13 @@ pub fn timeline(ui: &mut egui::Ui, state: &mut UiState) {
 
 /// 时间轴正文（主窗与子窗口共用）：走带控制、时间占位、通栏小节标尺。
 fn timeline_transport_and_ruler(ui: &mut egui::Ui) {
-    let _ = ui.small_button(ph::TL_PLAY);
-    let _ = ui.small_button(ph::TL_PAUSE);
-    let _ = ui.small_button(ph::TL_AB_LOOP);
-    let _ = ui.small_button(ph::TL_SLOW);
-    let _ = ui.small_button(ph::TL_STEP);
+    let _ = ui.small_button(t("tl-play"));
+    let _ = ui.small_button(t("tl-pause"));
+    let _ = ui.small_button(t("tl-ab-loop"));
+    let _ = ui.small_button(t("tl-slow"));
+    let _ = ui.small_button(t("tl-step"));
     ui.separator();
-    ui.label(ph::TL_TIME_PLACEHOLDER);
+    ui.label(t("tl-time-placeholder"));
     // 标尺占位吃掉剩余宽度，横贯到窗口右缘。
     let rect = ui.available_rect_before_wrap();
     ui.allocate_rect(rect, Sense::hover());
@@ -115,7 +132,7 @@ fn draw_ruler(ui: &mut egui::Ui, rect: egui::Rect) {
     painter.text(
         pos2(rect.left() + 8.0, rect.center().y),
         Align2::LEFT_CENTER,
-        ph::TL_RULER_PLACEHOLDER,
+        t("tl-ruler-placeholder"),
         FontId::proportional(12.0),
         text_color,
     );
@@ -159,27 +176,27 @@ pub fn left_tracks(ui: &mut egui::Ui, state: &mut UiState) {
             // 底部按钮组：面板内先加 Panel::bottom 才贴住面板底缘。
             egui::Panel::bottom("orch_tracks_footer").show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    let _ = ui.button(ph::BTN_RECOGNIZE_INSTRUMENTS);
-                    let _ = ui.button(ph::BTN_AUTO_SEATING);
+                    let _ = ui.button(t("btn-recognize-instruments"));
+                    let _ = ui.button(t("btn-auto-seating"));
                 });
             });
 
             ui.horizontal(|ui| {
-                if ui.small_button(ph::BTN_PANEL_COLLAPSE_LEFT).clicked() {
+                if ui.small_button(t("btn-panel-collapse-left")).clicked() {
                     collapse_clicked.set(true);
                 }
-                if panel_label(ui, ph::TRACKS_TITLE).drag_started() {
+                if panel_label(ui, t("tracks-title")).drag_started() {
                     state.drag = Some(PanelId::Tracks);
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let _ = ui.small_button(ph::TRACKS_ADD);
+                    let _ = ui.small_button(t("tracks-add"));
                 });
             });
             ui.separator();
 
             tracks_project_row(ui);
             ui.separator();
-            ui.label(ph::TRACKS_FILTER_HINT);
+            ui.label(t("tracks-filter-hint"));
             tracks_list_rows(ui);
         });
 
@@ -192,12 +209,12 @@ pub fn left_tracks(ui: &mut egui::Ui, state: &mut UiState) {
 /// 音轨工程下拉行（主窗与子窗口共用）。
 fn tracks_project_row(ui: &mut egui::Ui) {
     egui::ComboBox::from_id_salt("orch_project_combo")
-        .selected_text(ph::PROJECT_NAME_FALLBACK)
+        .selected_text(t("project-name-fallback"))
         .show_ui(ui, |ui| {
             ui.set_min_width(180.0);
-            let _ = ui.selectable_label(true, ph::PROJECT_NAME_FALLBACK);
+            let _ = ui.selectable_label(true, t("project-name-fallback"));
         });
-    let _ = ui.small_button(ph::MENU_MORE);
+    let _ = ui.small_button(t("menu-more"));
 }
 
 /// 音轨空轨列表（主窗与子窗口共用）：M1 只画几条占位行。
@@ -208,8 +225,8 @@ fn tracks_list_rows(ui: &mut egui::Ui) {
             ui.horizontal(|ui| {
                 let (chip, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
                 ui.painter().circle_filled(chip.center(), 5.0, color);
-                ui.label(format!("{} {}", ph::TRACK_ROW_NAME, n));
-                ui.label(ph::TRACK_ROW_EMPTY_NOTE);
+                ui.label(t_with("track-row-name", &[("n", (n as i64).into())]));
+                ui.label(t("track-row-empty"));
             });
         }
     });
@@ -232,14 +249,14 @@ pub fn right_inspector(ui: &mut egui::Ui, state: &mut UiState) {
             }
 
             ui.horizontal(|ui| {
-                if ui.small_button(ph::BTN_PANEL_COLLAPSE_RIGHT).clicked() {
+                if ui.small_button(t("btn-panel-collapse-right")).clicked() {
                     collapse_clicked.set(true);
                 }
-                if panel_label(ui, ph::INSPECTOR_TITLE).drag_started() {
+                if panel_label(ui, t("inspector-title")).drag_started() {
                     state.drag = Some(PanelId::Inspector);
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let _ = ui.small_button(ph::BTN_INSPECTOR_SETTINGS);
+                    let _ = ui.small_button(t("btn-inspector-settings"));
                 });
             });
             ui.separator();
@@ -256,24 +273,23 @@ pub fn right_inspector(ui: &mut egui::Ui, state: &mut UiState) {
 /// 检查器分区正文（主窗与子窗口共用）：五个折叠分区 + 导出视频按钮。
 fn inspector_sections(ui: &mut egui::Ui) {
     egui::ScrollArea::vertical().show(ui, |ui| {
-        let sections = [
-            ph::SECTION_PROJECT,
-            ph::SECTION_BAND,
-            ph::SECTION_SCENE,
-            ph::SECTION_ROLES,
-            ph::SECTION_EXPORT,
-        ];
-        for title in sections {
-            egui::CollapsingHeader::new(title)
+        for key in [
+            "section-project",
+            "section-band",
+            "section-scene",
+            "section-roles",
+            "section-export",
+        ] {
+            egui::CollapsingHeader::new(t(key))
                 .default_open(true)
                 .show(ui, |ui| {
-                    ui.label(ph::SECTION_PLACEHOLDER_BODY);
+                    ui.label(t("section-placeholder-body"));
                 });
         }
         // 「导出视频」按钮放在导出设置下方（PLAN 第 5 节）。
         let _ = ui.add_sized(
             [ui.available_width(), 30.0],
-            egui::Button::new(ph::BTN_EXPORT_VIDEO),
+            egui::Button::new(t("btn-export-video")),
         );
     });
 }
@@ -287,7 +303,7 @@ pub fn center_stage(ui: &mut egui::Ui, state: &mut UiState) {
         }
 
         ui.horizontal(|ui| {
-            if panel_label(ui, ph::STAGE_TITLE).drag_started() {
+            if panel_label(ui, t("stage-title")).drag_started() {
                 state.drag = Some(PanelId::Stage);
             }
             stage_toolbar(ui, state);
@@ -301,12 +317,12 @@ pub fn center_stage(ui: &mut egui::Ui, state: &mut UiState) {
 
 /// 舞台工具行（主窗与子窗口共用）：「编辑席位」开关 + 缩放/画面信息（右对齐）。
 fn stage_toolbar(ui: &mut egui::Ui, state: &mut UiState) {
-    ui.toggle_value(&mut state.flags.edit_seats, ph::TOGGLE_EDIT_SEATS);
+    ui.toggle_value(&mut state.flags.edit_seats, t("toggle-edit-seats"));
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-        let _ = ui.small_button(ph::ZOOM_OUT);
-        ui.label(ph::ZOOM_LEVEL);
-        let _ = ui.small_button(ph::ZOOM_IN);
-        ui.label(ph::STAGE_INFO_PLACEHOLDER);
+        let _ = ui.small_button(t("zoom-out"));
+        ui.label(t("zoom-level"));
+        let _ = ui.small_button(t("zoom-in"));
+        ui.label(t("stage-info"));
     });
 }
 
@@ -322,7 +338,7 @@ fn stage_preview(ui: &mut egui::Ui) {
         ui.painter().text(
             rect.center(),
             Align2::CENTER_CENTER,
-            ph::PREVIEW_PLACEHOLDER,
+            t("preview-placeholder"),
             FontId::proportional(14.0),
             hint_color,
         );
@@ -332,12 +348,12 @@ fn stage_preview(ui: &mut egui::Ui) {
 /// 表情图例行（主窗与子窗口共用）。
 fn stage_legend(ui: &mut egui::Ui) {
     ui.horizontal(|ui| {
-        let _ = ui.strong(ph::LEGEND_TITLE);
+        let _ = ui.strong(t("legend-title"));
         ui.separator();
-        for (item, color) in ph::LEGEND_ITEMS.iter().zip(LEGEND_COLORS) {
+        for (key, color) in LEGEND_KEYS.iter().zip(LEGEND_COLORS) {
             let (chip, _) = ui.allocate_exact_size(vec2(8.0, 8.0), Sense::hover());
             ui.painter().circle_filled(chip.center(), 4.0, color);
-            ui.label(*item);
+            ui.label(t(key));
         }
     });
 }
@@ -346,7 +362,7 @@ fn stage_legend(ui: &mut egui::Ui) {
 ///
 /// Heading 级加粗醒目；`click_and_drag` 让 egui 走拖动阈值（~6px），
 /// 普通点击不会误触发拖出。悬停显示抓手光标。
-fn panel_label(ui: &mut egui::Ui, text: &str) -> egui::Response {
+fn panel_label(ui: &mut egui::Ui, text: String) -> egui::Response {
     ui.add(
         egui::Label::new(egui::RichText::new(text).strong().heading())
             .sense(egui::Sense::click_and_drag()),
@@ -358,10 +374,10 @@ fn panel_label(ui: &mut egui::Ui, text: &str) -> egui::Response {
 fn detached_placeholder(ui: &mut egui::Ui, panel: PanelId, state: &mut UiState) {
     ui.vertical_centered(|ui| {
         ui.add_space(10.0);
-        let _ = ui.strong(ph::PANEL_DETACHED_NOTICE);
-        ui.label(ph::PANEL_DETACHED_HINT);
+        let _ = ui.strong(t("panel-detached-notice"));
+        ui.label(t("panel-detached-hint"));
         ui.add_space(6.0);
-        if ui.button(ph::BTN_REEMBED).clicked() {
+        if ui.button(t("btn-reembed")).clicked() {
             state.tearout.apply(panel, DockAction::Reembed);
         }
     });
@@ -373,12 +389,12 @@ pub fn panel_body(ui: &mut egui::Ui, panel: PanelId, state: &mut UiState) {
         PanelId::Tracks => {
             tracks_project_row(ui);
             ui.separator();
-            ui.label(ph::TRACKS_FILTER_HINT);
+            ui.label(t("tracks-filter-hint"));
             tracks_list_rows(ui);
             ui.separator();
             ui.horizontal(|ui| {
-                let _ = ui.button(ph::BTN_RECOGNIZE_INSTRUMENTS);
-                let _ = ui.button(ph::BTN_AUTO_SEATING);
+                let _ = ui.button(t("btn-recognize-instruments"));
+                let _ = ui.button(t("btn-auto-seating"));
             });
         }
         PanelId::Inspector => {

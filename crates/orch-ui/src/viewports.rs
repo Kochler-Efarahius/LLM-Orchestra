@@ -8,10 +8,10 @@
 use std::sync::{Arc, Mutex};
 
 use eframe::egui;
+use orch_i18n::{LANGUAGES, current_language, set_language, t};
 
 use crate::app::{UiState, lock_ui};
 use crate::layout;
-use crate::placeholders as ph;
 use crate::tearout::{DockAction, PanelId};
 
 /// 设置子窗口的 viewport id（主窗是 ROOT，与其区分开）。
@@ -30,8 +30,9 @@ pub fn show_settings(ctx: &egui::Context, shared: &Arc<Mutex<UiState>>) {
     ctx.show_viewport_deferred(
         settings_viewport_id(),
         egui::ViewportBuilder::default()
-            .with_title(ph::SETTINGS_TITLE)
-            .with_inner_size(egui::vec2(360.0, 280.0))
+            .with_title(t("settings-title"))
+            // 18 种语言的单选列表需要纵向空间（比 M1-08 的 280 高）。
+            .with_inner_size(egui::vec2(360.0, 460.0))
             .with_resizable(true),
         move |ui, _class| {
             let mut state = lock_ui(&shared);
@@ -44,25 +45,34 @@ pub fn show_settings(ctx: &egui::Context, shared: &Arc<Mutex<UiState>>) {
     );
 }
 
-/// 设置窗口正文（M1 全部静态占位，M6 才实装语言与主题）。
+/// 设置窗口正文（M1-10：语言即时切换已接通；主题仍是静态占位，M6 实装）。
 fn settings_body(ui: &mut egui::Ui, state: &mut UiState) {
     let _ = ui.add(egui::Label::new(
-        egui::RichText::new(ph::SETTINGS_TITLE).strong().heading(),
+        egui::RichText::new(t("settings-title")).strong().heading(),
     ));
     ui.separator();
 
-    let _ = ui.strong(ph::SETTINGS_SECTION_LANGUAGE);
-    let _ = ui.radio(true, ph::SETTINGS_LANGUAGE_ZH);
-    ui.label(ph::SETTINGS_LANG_NOTE);
+    // 语言分区：18 种语言单选，条目用各自的自称名（endonym），即时生效。
+    let _ = ui.strong(t("settings-section-language"));
+    let current = current_language();
+    egui::ScrollArea::vertical()
+        .max_height(180.0)
+        .show(ui, |ui| {
+            for info in LANGUAGES {
+                if ui.radio(info.code == current, info.endonym).clicked() {
+                    set_language(info.code);
+                }
+            }
+        });
     ui.add_space(8.0);
 
-    let _ = ui.strong(ph::SETTINGS_SECTION_THEME);
-    let _ = ui.radio(true, ph::SETTINGS_THEME_LIGHT);
-    let _ = ui.radio(false, ph::SETTINGS_THEME_DARK);
+    let _ = ui.strong(t("settings-section-theme"));
+    let _ = ui.radio(true, t("settings-theme-light"));
+    let _ = ui.radio(false, t("settings-theme-dark"));
     ui.add_space(12.0);
 
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-        if ui.button(ph::SETTINGS_BTN_CLOSE).clicked() {
+        if ui.button(t("settings-btn-close")).clicked() {
             state.settings_open = false;
         }
     });
@@ -92,7 +102,7 @@ pub fn show_detached_panel(ctx: &egui::Context, panel: PanelId, shared: &Arc<Mut
                 egui::RichText::new(panel.title()).strong().heading(),
             ));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button(ph::BTN_REEMBED).clicked() {
+                if ui.button(t("btn-reembed")).clicked() {
                     state.tearout.apply(panel, DockAction::Reembed);
                 }
             });

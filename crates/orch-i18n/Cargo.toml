@@ -5,3 +5,10 @@ edition.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+# Fluent 官方族：umbrella 暴露 bundle/API，fluent-syntax 供测试枚举键集合，
+# unic-langid 解析语言标签（fluent-bundle 的同源依赖，直接使用不再加新下载）。
+fluent.workspace = true
+fluent-syntax.workspace = true
+unic-langid.workspace = true

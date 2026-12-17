@@ -141,7 +141,8 @@ impl eframe::App for AppShell {
 pub fn run() -> crate::StartupResult {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("LLM's Orchestra") // 窗口标题任意；正式显示名在顶栏。
+            // 窗口标题 = 语言包里的软件显示名（键 app-name，随界面语言变化）。
+            .with_title(orch_i18n::t("app-name"))
             .with_inner_size(egui::vec2(1600.0, 900.0))
             .with_min_inner_size(egui::vec2(1280.0, 720.0))
             .with_position(egui::pos2(0.0, 0.0)), // 本机多屏会级联偏移，钉住原点。
@@ -150,6 +151,7 @@ pub fn run() -> crate::StartupResult {
         ..Default::default()
     };
     eframe::run_native(
+        // eframe 的内部应用标识（持久化键），保持固定英文，不随界面语言漂移。
         "LLM's Orchestra",
         options,
         Box::new(|cc| Ok(Box::new(AppShell::new(cc)))),

@@ -26,6 +26,11 @@ wgpu = "30.0"
 # egui_kittest 与 egui 0.38 同版本发布（0.38.1）。
 egui_kittest = "0.38"
 image = "0.25"
+# Fluent 本地化官方族（M1-10）：umbrella + 语法解析 + 语言标签解析，
+# unic-langid 0.9 与 fluent-bundle 0.16 内部同源，不引入重复实现。
+fluent = "0.17.0"
+fluent-syntax = "0.12.0"
+unic-langid = "0.9.6"
 
 [workspace.lints.rust]
 unsafe_code = "deny"

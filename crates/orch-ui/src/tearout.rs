@@ -4,6 +4,7 @@
 //! egui/eframe 的接线在 [`crate::app`] 与 [`crate::viewports`]。
 
 use eframe::egui;
+use orch_i18n::t;
 
 /// 可拖出（tear-out）的四个面板区（A35：四区都要支持）。
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -27,13 +28,13 @@ impl PanelId {
         PanelId::Timeline,
     ];
 
-    /// 面板区标题（加粗标签用，文案集中在 placeholders）。
-    pub fn title(self) -> &'static str {
+    /// 面板区标题（加粗标签用；界面文字只写键名，文案经 orch-i18n 解析）。
+    pub fn title(self) -> String {
         match self {
-            PanelId::Tracks => crate::placeholders::TRACKS_TITLE,
-            PanelId::Inspector => crate::placeholders::INSPECTOR_TITLE,
-            PanelId::Stage => crate::placeholders::STAGE_TITLE,
-            PanelId::Timeline => crate::placeholders::TIMELINE_TITLE,
+            PanelId::Tracks => t("tracks-title"),
+            PanelId::Inspector => t("inspector-title"),
+            PanelId::Stage => t("stage-title"),
+            PanelId::Timeline => t("timeline-title"),
         }
     }
 
