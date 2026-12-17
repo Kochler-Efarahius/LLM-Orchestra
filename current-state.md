@@ -14,7 +14,7 @@
 | 11-05 初始化 | **完成（2026-12-17）**：git init（main）、.gitignore、.gitattributes（LFS）、LICENSE=GPL-3.0、首次提交 |
 | 11-06 任务拆分 | **完成（2026-12-17）**：PLAN 第 11 节。M1 六项带验收；M2–M7 中粒度，进入时细化 |
 | 11-03 可点击原型 | 用草图 v3 代替 |
-| M1 骨架 | **进行中（2026-12-17 开工）**：M1-01 ✅（`996edab`）、M1-06 ✅（`f826f96`）已推送 GitHub（Kochler-Efarahius/LLM-Orchestra）；M1-02 执行中；**新增 M1-07 headless 渲染适配（A33）**，执行序 M1-02 → M1-07 → M1-03 → M1-04 → M1-05 |
+| M1 骨架 | **进行中（2026-12-17 开工）**：M1-01 ✅（`996edab`）、M1-06 ✅（`f826f96`）、M1-02 ✅（`0df515b`，视觉确认改用 headless 快照）、**M1-07 ✅（`c6a1dc1`，headless 管线 + egui_kittest 0.38 / wgpu 30.0 / image 0.25 已锁定）**；已推送 GitHub（Kochler-Efarahius/LLM-Orchestra）。执行序余下：M1-03 → M1-04 → M1-05。CI 渲染结论（M1-07 给出）：windows-latest 用 DX12+WARP 零配置可渲染，建议设 `WGPU_BACKEND=dx12` |
 
 ## 等用户确认
 
