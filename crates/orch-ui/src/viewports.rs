@@ -82,9 +82,9 @@ fn settings_body(ui: &mut egui::Ui, state: &mut UiState) {
 
 /// 打开/保持某个已分离面板的原生子窗口（每帧由主窗对每个 detached 面板调用）。
 ///
-/// 子窗口头部显示同一枚加粗标签 + 「归还」按钮；点「归还」、点窗口 ✕、
+/// 子窗口头部显示同一枚加粗标签（标题用途）；点窗口 ✕、
 /// 或把子窗拖回主窗上方（位置吸附判定，见 [`drag_back_check`]）
-/// 都走 [`DockAction::Reembed`]，主窗原区域的占位随之变回面板本体。
+/// 都走 [`DockAction::Reembed`]，面板随即回到主窗原区域。
 pub fn show_detached_panel(ctx: &egui::Context, panel: PanelId, shared: &Arc<Mutex<UiState>>) {
     let shared = shared.clone();
     let builder = egui::ViewportBuilder::default()
@@ -102,17 +102,10 @@ pub fn show_detached_panel(ctx: &egui::Context, panel: PanelId, shared: &Arc<Mut
             return;
         }
 
-        // 头部：同一枚加粗标签（标题用途）+ 「归还」按钮。
-        ui.horizontal(|ui| {
-            let _ = ui.add(egui::Label::new(
-                egui::RichText::new(panel.title()).strong().heading(),
-            ));
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button(t("btn-reembed")).clicked() {
-                    state.tearout.apply(panel, DockAction::Reembed);
-                }
-            });
-        });
+        // 头部：同一枚加粗标签（标题用途）。
+        let _ = ui.add(egui::Label::new(
+            egui::RichText::new(panel.title()).strong().heading(),
+        ));
         ui.separator();
         layout::panel_body(ui, panel, &mut state);
     });
@@ -141,7 +134,7 @@ fn drag_back_check(ui: &egui::Ui, panel: PanelId, state: &mut UiState) -> bool {
         }
         DragBackOutcome::Reembed => {
             state.tearout.apply(panel, DockAction::Reembed);
-            // 主动请求重绘，让主窗尽快收敛占位变回面板本体。
+            // 主动请求重绘，让主窗尽快恢复面板本体。
             ui.ctx().request_repaint();
             true
         }

@@ -12,7 +12,8 @@
 //!   [`orch_ui::tearout::drag_back_outcome`] + 状态机。
 //!
 //! 覆盖路径：
-//! ① 分离后主窗显示占位（真实拖出手势的分离结果由 tearout 单测覆盖）；
+//! ① 分离后主窗原区域不再渲染任何占位 UI（真实拖出手势的分离结果由
+//!    tearout 单测覆盖）；
 //! ② 子窗出生即重叠（系统级联放置）→ 保护期不合回；
 //! ③ 子窗完整离开主窗 → 武装；
 //! ④ 子窗中心回到主窗内 → 合回原位。
@@ -80,12 +81,12 @@ fn drag_back_returns_detached_panel_to_original_slot() {
         "分离后主窗原区域不应再有音轨标题"
     );
     assert!(
-        harness.query_by_label("面板已分离").is_some(),
-        "分离后主窗原区域应显示占位提示"
+        harness.query_by_label("面板已分离").is_none(),
+        "分离后主窗原区域不应再保留占位提示"
     );
     assert!(
-        harness.query_by_label("归还").is_some(),
-        "占位里应保留「归还」按钮"
+        harness.query_by_label("归还").is_none(),
+        "「归还」按钮已移除，主窗控件树里不应出现"
     );
 
     let img = harness.render().expect("kittest 无窗口渲染失败");
@@ -129,8 +130,8 @@ fn drag_back_returns_detached_panel_to_original_slot() {
         );
     }
     assert!(
-        harness.query_by_label("面板已分离").is_some(),
-        "武装后主窗占位应保持"
+        harness.query_by_label("面板已分离").is_none(),
+        "武装后主窗仍不应出现占位提示"
     );
 
     // —— ④ 子窗拖回主窗上方（中心回到主窗内）：合回原位 ——

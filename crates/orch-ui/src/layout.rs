@@ -8,8 +8,9 @@
 //! `t(key)` / `t_with(key, …)`，译文在 `locales/<语言标签>/main.ftl`。
 //!
 //! 四区标题都是加粗标签，同时充当 tear-out 的拖动手柄（A35）：
-//! 按住标签拖出主窗边界即分离为独立子窗口，原区域显示
-//! [`detached_placeholder`] 占位（迁移逻辑见 [`crate::tearout`]）。
+//! 按住标签拖出主窗边界即分离为独立子窗口；分离后主窗不再为该区
+//! 保留任何占位 UI（egui 的面板机制：不创建对应 panel，其余分区自然
+//! 吸收空出的位置，迁移逻辑见 [`crate::tearout`]）。
 
 use std::cell::Cell;
 
@@ -18,7 +19,7 @@ use eframe::egui::{Align2, Color32, FontId, Sense, pos2, vec2};
 use orch_i18n::{current_language, language_endonym, t, t_with};
 
 use crate::app::UiState;
-use crate::tearout::{DockAction, PanelId};
+use crate::tearout::PanelId;
 
 /// 左右面板的默认宽度（PLAN 第 5 节：左右各 320，与彼此等宽）。
 const SIDE_DEFAULT_SIZE: f32 = 320.0;
@@ -88,16 +89,15 @@ pub fn top_bar(ui: &mut egui::Ui, state: &mut UiState) {
 
 /// ② 时间轴（通栏，最底）：左加粗标签（拖动手柄）+ 走带控制占位，右小节标尺占位。
 pub fn timeline(ui: &mut egui::Ui, state: &mut UiState) {
-    let detached = state.tearout.is_detached(PanelId::Timeline);
+    // 分离后主窗不再创建该面板（不留占位区），其余分区自然填充空出的位置。
+    if state.tearout.is_detached(PanelId::Timeline) {
+        return;
+    }
     egui::Panel::bottom("orch_timeline")
         .resizable(true)
         .default_size(120.0)
         .size_range(80.0..=220.0)
         .show(ui, |ui| {
-            if detached {
-                detached_placeholder(ui, PanelId::Timeline, state);
-                return;
-            }
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                 if panel_label(ui, t("timeline-title")).drag_started() {
                     state.drag = Some(PanelId::Timeline);
@@ -157,22 +157,21 @@ fn draw_ruler(ui: &mut egui::Ui, rect: egui::Rect) {
 
 /// ③ 音轨（左，320，可拖调宽、可折叠）：加粗标签拖手柄、工程下拉、空轨列表、底部两按钮。
 pub fn left_tracks(ui: &mut egui::Ui, state: &mut UiState) {
+    // 分离后主窗不再创建该面板（不留占位区）；折叠状态原样保留，合回后恢复。
+    if state.tearout.is_detached(PanelId::Tracks) {
+        return;
+    }
+
     // 折叠按钮在面板内部，而开合状态由 show_collapsible 独占可变借用，
     // 用 Cell 把「点过折叠」带出来，调用结束后再写回。
     let collapse_clicked = Cell::new(false);
     let mut left_open = state.flags.left_open;
-    let detached = state.tearout.is_detached(PanelId::Tracks);
 
     egui::Panel::left("orch_tracks_panel")
         .resizable(true)
         .default_size(SIDE_DEFAULT_SIZE)
         .size_range(SIDE_SIZE_RANGE)
         .show_collapsible(ui, &mut left_open, |ui| {
-            if detached {
-                detached_placeholder(ui, PanelId::Tracks, state);
-                return;
-            }
-
             // 底部按钮组：面板内先加 Panel::bottom 才贴住面板底缘。
             egui::Panel::bottom("orch_tracks_footer").show(ui, |ui| {
                 ui.horizontal(|ui| {
@@ -234,20 +233,19 @@ fn tracks_list_rows(ui: &mut egui::Ui) {
 
 /// ④ 检查器（右，320，与左等宽，可拖调宽、可折叠）：加粗标签拖手柄 + 项目/乐队/场景/角色/导出。
 pub fn right_inspector(ui: &mut egui::Ui, state: &mut UiState) {
+    // 分离后主窗不再创建该面板（不留占位区）；折叠状态原样保留，合回后恢复。
+    if state.tearout.is_detached(PanelId::Inspector) {
+        return;
+    }
+
     let collapse_clicked = Cell::new(false);
     let mut right_open = state.flags.right_open;
-    let detached = state.tearout.is_detached(PanelId::Inspector);
 
     egui::Panel::right("orch_inspector_panel")
         .resizable(true)
         .default_size(SIDE_DEFAULT_SIZE)
         .size_range(SIDE_SIZE_RANGE)
         .show_collapsible(ui, &mut right_open, |ui| {
-            if detached {
-                detached_placeholder(ui, PanelId::Inspector, state);
-                return;
-            }
-
             ui.horizontal(|ui| {
                 if ui.small_button(t("btn-panel-collapse-right")).clicked() {
                     collapse_clicked.set(true);
@@ -297,8 +295,9 @@ fn inspector_sections(ui: &mut egui::Ui) {
 /// ⑤ 舞台（中央）：加粗标签拖手柄 + 「编辑席位」开关 + 画面信息，中央预览框，底部表情图例。
 pub fn center_stage(ui: &mut egui::Ui, state: &mut UiState) {
     egui::CentralPanel::default().show(ui, |ui| {
+        // 分离后中央区只留空白背景，不渲染任何占位内容；CentralPanel 仍要
+        // 创建（egui 布局收尾要求），其余分区的空间分配不受影响。
         if state.tearout.is_detached(PanelId::Stage) {
-            detached_placeholder(ui, PanelId::Stage, state);
             return;
         }
 
@@ -368,19 +367,6 @@ fn panel_label(ui: &mut egui::Ui, text: String) -> egui::Response {
             .sense(egui::Sense::click_and_drag()),
     )
     .on_hover_cursor(egui::CursorIcon::Grab)
-}
-
-/// 面板分离后主窗原区域的空占位：「面板已分离」提示 + 「归还」点击回收入口。
-fn detached_placeholder(ui: &mut egui::Ui, panel: PanelId, state: &mut UiState) {
-    ui.vertical_centered(|ui| {
-        ui.add_space(10.0);
-        let _ = ui.strong(t("panel-detached-notice"));
-        ui.label(t("panel-detached-hint"));
-        ui.add_space(6.0);
-        if ui.button(t("btn-reembed")).clicked() {
-            state.tearout.apply(panel, DockAction::Reembed);
-        }
-    });
 }
 
 /// 子窗口里某个已分离面板的正文（标题行由 [`crate::viewports`] 负责）。
