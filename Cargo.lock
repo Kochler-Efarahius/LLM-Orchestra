@@ -2776,6 +2776,8 @@ name = "orch-render"
 version = "0.1.0"
 dependencies = [
  "eframe",
+ "egui",
+ "egui-wgpu",
  "egui_kittest",
  "image",
  "orch-core",

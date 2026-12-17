@@ -52,7 +52,6 @@ stage-info = 1920 × 1080 · 30 fps
 zoom-out = −
 zoom-level = 100%
 zoom-in = +
-preview-placeholder = 預覽畫面（M1-03 起在此渲染舞臺）
 legend-title = 表情圖例
 legend-pp = pp
 legend-mf = mf

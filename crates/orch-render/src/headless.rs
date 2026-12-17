@@ -89,7 +89,7 @@ fn block_on<T>(fut: impl Future<Output = T>) -> T {
 /// 自建无 surface 的 GPU 上下文。
 ///
 /// adapter 请求不绑定 surface，因此 headless/CI（含软件光栅器）都能出设备。
-fn create_device_queue() -> (wgpu::Device, wgpu::Queue) {
+pub(crate) fn create_device_queue() -> (wgpu::Device, wgpu::Queue) {
     let instance = wgpu::Instance::default();
     let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
         .expect("无窗口管线找不到可用 GPU adapter");
@@ -103,14 +103,16 @@ fn create_device_queue() -> (wgpu::Device, wgpu::Queue) {
 /// 把一帧画面渲染进离屏纹理并读回 RGBA8 直色（straight alpha）像素。
 ///
 /// `paint` 在 render pass 内被调用——将来舞台图层的绘制就在这里注入
-/// （M1-04 泛化的接缝，本任务不抽象）。读回前做 premultiplied→straight。
-fn render_frame_pixels(
+/// （M1-04 泛化的接缝，本任务不抽象）。pass 用 `forget_lifetime` 抹成
+/// `'static`，与 egui-wgpu 调度 `CallbackTrait::paint` 的入参一致，
+/// 这样 egui 回调与原生绘制能共用本函数。读回前做 premultiplied→straight。
+pub(crate) fn render_frame_pixels(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
     width: u32,
     height: u32,
     target: &wgpu::Texture,
-    paint: impl FnOnce(&mut wgpu::RenderPass<'_>),
+    paint: impl FnOnce(&mut wgpu::RenderPass<'static>),
 ) -> Vec<u8> {
     let view = target.create_view(&wgpu::TextureViewDescriptor::default());
     // 行距必须 256 字节对齐（copy_texture_to_buffer 硬性要求）。
@@ -130,19 +132,21 @@ fn render_frame_pixels(
         label: Some("orch_render_headless_encode"),
     });
     {
-        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-            label: Some("orch_render_headless_pass"),
-            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: &view,
-                depth_slice: None,
-                resolve_target: None,
-                ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Clear(TEST_BACKGROUND),
-                    store: wgpu::StoreOp::Store,
-                },
-            })],
-            ..wgpu::RenderPassDescriptor::default()
-        });
+        let mut pass = encoder
+            .begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("orch_render_headless_pass"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(TEST_BACKGROUND),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                ..wgpu::RenderPassDescriptor::default()
+            })
+            .forget_lifetime();
         paint(&mut pass);
     }
     encoder.copy_texture_to_buffer(
@@ -184,14 +188,17 @@ fn render_frame_pixels(
     let padded: Vec<u8> = slice.get_mapped_range().expect("映射读失败")[..].to_vec();
     staging.unmap();
 
-    // 去掉行距填充：每行只取前 width*4 字节。
+    // 去掉行距填充：按缓冲的真实行距逐行取前 width*4 字节。必须按
+    // bytes_per_row 切源行——在平坦缓冲上按 row_bytes 切会在 width*4 不
+    // 满 256 对齐时（如 160×4=640）把后续行整体错位（M1-03 烟测暴露）。
     let row_bytes = (width * bytes_per_pixel) as usize;
+    let stride = bytes_per_row as usize;
     let mut pixels = vec![0u8; row_bytes * height as usize];
     for (dst_row, src_row) in pixels
         .chunks_exact_mut(row_bytes)
-        .zip(padded.chunks(row_bytes))
+        .zip(padded.chunks_exact(stride))
     {
-        dst_row.copy_from_slice(src_row);
+        dst_row.copy_from_slice(&src_row[..row_bytes]);
     }
     premultiplied_to_straight(&mut pixels);
     pixels

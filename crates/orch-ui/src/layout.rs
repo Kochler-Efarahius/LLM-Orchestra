@@ -327,22 +327,17 @@ fn stage_toolbar(ui: &mut egui::Ui, state: &mut UiState) {
     });
 }
 
-/// 舞台预览框（主窗与子窗口共用）：本周只是带边框的空区域，M1-03 起在其中渲染舞台。
+/// 舞台预览框（主窗与子窗口共用）：M1-03 起整块区域交给 wgpu 的 PaintCallback
+/// 渲染（清屏底色 + 测试画面），绘制本体在 orch-render::stage，UI 侧只挂回调。
 fn stage_preview(ui: &mut egui::Ui) {
     // 底部给表情图例留一行高度。
     let legend_height = 24.0;
     let preview_size = vec2(ui.available_width(), ui.available_height() - legend_height);
     let stroke = ui.visuals().noninteractive().bg_stroke;
-    let hint_color = ui.visuals().weak_text_color();
     egui::Frame::new().stroke(stroke).show(ui, |ui| {
         let (rect, _) = ui.allocate_exact_size(preview_size, Sense::hover());
-        ui.painter().text(
-            rect.center(),
-            Align2::CENTER_CENTER,
-            t("preview-placeholder"),
-            FontId::proportional(14.0),
-            hint_color,
-        );
+        // 画面内容（含清屏底色）全部由舞台回调绘制，egui 不再画占位文字。
+        ui.painter().add(orch_render::stage::paint_callback(rect));
     });
 }
 

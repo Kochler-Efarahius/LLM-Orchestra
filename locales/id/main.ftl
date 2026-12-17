@@ -52,7 +52,6 @@ stage-info = 1920 × 1080 · 30 fps
 zoom-out = −
 zoom-level = 100%
 zoom-in = +
-preview-placeholder = Pratinjau (panggung dirender di sini mulai M1-03)
 legend-title = Legenda ekspresi
 legend-pp = pp
 legend-mf = mf

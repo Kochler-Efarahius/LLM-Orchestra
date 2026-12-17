@@ -91,6 +91,16 @@ impl AppShell {
         // 18 语言字形兜底（中文/韩文/日文/拉丁扩展/符号）；快照测试走同一
         // 入口（见 [`crate::fonts`]），保证快照观感与真机一致。
         fonts::install(&cc.egui_ctx);
+        // M1-03：把舞台 wgpu 管线装进 egui-wgpu 渲染器。窗口路由 eframe 注入
+        // RenderState；kittest 无窗口路同样经 CreationContext 注入，所以这里是
+        // 窗口预览与 headless 快照共同的初始化点（绘制本体见 orch-render::stage）。
+        if let Some(render_state) = &cc.wgpu_render_state {
+            orch_render::stage::install_stage_resources(
+                &render_state.device,
+                render_state.target_format,
+                &mut render_state.renderer.write(),
+            );
+        }
         Self { state }
     }
 

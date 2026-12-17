@@ -52,7 +52,6 @@ stage-info = 1920 × 1080 · 30 fps
 zoom-out = −
 zoom-level = 100%
 zoom-in = +
-preview-placeholder = Попередній перегляд (сцена малюється тут із M1-03)
 legend-title = Легенда виразів
 legend-pp = pp
 legend-mf = mf

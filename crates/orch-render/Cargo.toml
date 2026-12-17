@@ -10,6 +10,10 @@ workspace = true
 orch-core = { path = "../orch-core" }
 orch-rig = { path = "../orch-rig" }
 orch-scene = { path = "../orch-scene" }
+# 舞台 PaintCallback（M1-03）：绘制本体在本 crate，UI 侧只挂回调，
+# 窗口预览与 headless 快照共用同一份 egui_wgpu::Renderer。
+egui.workspace = true
+egui-wgpu.workspace = true
 image.workspace = true
 wgpu.workspace = true
 

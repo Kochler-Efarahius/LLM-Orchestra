@@ -52,7 +52,6 @@ stage-info = 1920 × 1080 · 30 fps
 zoom-out = −
 zoom-level = 100%
 zoom-in = +
-preview-placeholder = 미리보기(M1-03부터 이곳에 무대를 렌더링)
 legend-title = 표정 범례
 legend-pp = pp
 legend-mf = mf

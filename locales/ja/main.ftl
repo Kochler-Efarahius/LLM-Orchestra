@@ -52,7 +52,6 @@ stage-info = 1920 × 1080 · 30 fps
 zoom-out = −
 zoom-level = 100%
 zoom-in = +
-preview-placeholder = プレビュー（M1-03 からここにステージを描画）
 legend-title = 表情の凡例
 legend-pp = pp
 legend-mf = mf

@@ -52,7 +52,6 @@ stage-info = 1920 × 1080 · 30 fps
 zoom-out = −
 zoom-level = 100%
 zoom-in = +
-preview-placeholder = Önizleme (M1-03'ten itibaren sahne burada işlenir)
 legend-title = İfade göstergesi
 legend-pp = pp
 legend-mf = mf
