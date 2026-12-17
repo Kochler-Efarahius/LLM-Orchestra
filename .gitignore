@@ -5,6 +5,9 @@
 /local/
 config.local.toml
 
+# 本机启动入口：保持本地，完工后另做统一快捷启动方式
+/run-app.cmd
+
 # Rust 构建产物
 /target/
 **/*.rs.bk
