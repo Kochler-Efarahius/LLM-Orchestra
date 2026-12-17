@@ -8,8 +8,8 @@
 
 - M1-01 工作区与 13 个 crate（996edab）、M1-06 隐私工具（f826f96）、M1-02 布局（0df515b）、M1-07 无窗口快照（c6a1dc1）、M1-10 语言包（b6fe517）已有提交。18 种语言 zh-Hans 默认，键集合一致由单测把关；设置窗已接真实语言单选，切换暂不持久化（留给 M6）。译文为机翻初稿，M6-03 统一校对。
 - 设置窗验收修复（用户反馈后）：18 包补 settings-section-theme 缺键，orch-ui 显式安装 Windows 系统字体回退链（雅黑/正黑/Malgun/游ゴシック/Segoe），orch-i18n 新增源码引用键防回归扫描，亮色经 ThemePreference::Light 钉死（eframe 0.38 无 follow_system_theme 字段，已源码核实）。字体子集化仍按规划留 M6-05。
-- M1-08 顶栏、设置窗、拖出、归还与关闭回收（1b9dce2）加直接拖回（53acd5f）已齐：拖回为位置吸附——子窗完整离开主窗一次武装后，中心回到主窗即自动合回，拖回/归还/关窗三路径同源 Reembed。代码与快照已验收，跨窗手感待用户试用（本轮已定「先试再推」：试用通过后才开工 M1-03）。M1-09 换边已取消。
-- 下一项：M1-08 试用通过后 M1-03 → M1-04 → M1-05。CI 口径已改为仅 main push 触发（2026-12-17 确认，PLAN 已同步 docs）；run-app.cmd 保持本地（已进 .gitignore），完工后另做统一快捷启动方式。
+- M1-08 顶栏、设置窗、拖出、拖回与关窗回收（1b9dce2、53acd5f）已齐；2026-12-17 试用反馈返工：子窗「归还」按钮删除、主窗占位区取消（其余分区自动填充），回收只走拖回与关窗两条路径（同源 Reembed 状态机未动），btn-reembed 与 panel-detached-notice 两键已从 18 包清除，fmt/clippy/test 全绿。待用户复验后 M1-08 收口。M1-09 换边已取消。
+- 下一项：M1-08 复验通过后 M1-03 → M1-04 → M1-05。CI 口径已改为仅 main push 触发（2026-12-17 确认，PLAN 已同步）；run-app.cmd 保持本地（已进 .gitignore），完工后另做统一快捷启动方式。子窗「黑底」现象待用户截图定位（疑为 Windows 系统标题栏装饰），自绘亮色标题栏为 M7 候选。
 - 已有远端 [LLM-Orchestra](https://github.com/Kochler-Efarahius/LLM-Orchestra)，本地目录名保留。直提 main + push，提交标题中文在前英文在后。
 
 ## 本轮规划
