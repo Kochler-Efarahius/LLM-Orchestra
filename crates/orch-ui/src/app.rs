@@ -31,6 +31,12 @@ pub struct UiState {
     pub settings_open: bool,
     /// 正被拖动标签的面板（拖动中暂存；指针出主窗即分离）。
     pub drag: Option<PanelId>,
+    /// 主窗外接矩形（屏幕坐标、ui 点，来自 `ViewportInfo::outer_rect`）。
+    ///
+    /// 主窗每帧写入；子窗回调据此做拖回判定（见
+    /// [`crate::tearout::drag_back_outcome`]）。`None` = 位置未知
+    /// （Wayland、kittest 等），此时拖回永不触发（安全缺省）。
+    pub root_rect: Option<egui::Rect>,
 }
 
 impl Default for UiState {
@@ -44,6 +50,7 @@ impl Default for UiState {
             tearout: crate::tearout::TearoutState::default(),
             settings_open: false,
             drag: None,
+            root_rect: None,
         }
     }
 }
@@ -65,12 +72,20 @@ pub struct AppShell {
 impl AppShell {
     /// 由 eframe 的创建上下文构造外壳；在这里显式设定亮色主题。
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        Self::with_shared_state(cc, Arc::new(Mutex::new(UiState::default())))
+    }
+
+    /// 以给定共享状态构造外壳（headless 验收注入点）。
+    ///
+    /// egui_kittest 只建根视口控件树且拿不到内部 app，测试无法从 harness
+    /// 侧触达 [`AppShell`] 的私有状态；验收拖回路径（A33）时先自建
+    /// `Arc<Mutex<UiState>>`，从这里注入并保留句柄逐帧驱动。桌面入口
+    /// [`AppShell::new`] 不受影响。
+    pub fn with_shared_state(cc: &eframe::CreationContext<'_>, state: Arc<Mutex<UiState>>) -> Self {
         // 库默认是跟随系统（ThemePreference::System），这里显式钉死亮色，
         // 使全局样式落到 egui 的 Visuals::light()，不依赖库默认值。
         cc.egui_ctx.set_theme(egui::Theme::Light);
-        Self {
-            state: Arc::new(Mutex::new(UiState::default())),
-        }
+        Self { state }
     }
 
     /// 拖出判定（A35）：拖着的标签一旦把指针带出主窗矩形即分离。
@@ -107,6 +122,8 @@ impl eframe::App for AppShell {
         // 左右面板只到时间轴上缘，舞台吃掉剩余中央区域。
         {
             let mut state = lock_ui(&self.state);
+            // 主窗矩形每帧写入共享状态，供子窗拖回判定（位置吸附）。
+            state.root_rect = ctx.input(|i| i.viewport().outer_rect);
             Self::handle_drag(&ctx, &mut state);
             layout::top_bar(ui, &mut state);
             layout::timeline(ui, &mut state);

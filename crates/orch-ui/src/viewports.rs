@@ -4,6 +4,8 @@
 //! 因此界面状态放在 `Arc<Mutex<UiState>>`（见 [`crate::app`]）里共享，
 //! 主窗与子窗口读写同一份。非模态、非标签页；主窗每帧对应该存在的子窗口
 //! 调用一次 show，不再调用即关闭（回收 / 设置关闭都走这条路）。
+//! 子窗拖回主窗（位置吸附，见 [`crate::tearout::drag_back_outcome`]）
+//! 也由子窗回调自行判定后回收。
 
 use std::sync::{Arc, Mutex};
 
@@ -12,7 +14,7 @@ use orch_i18n::{LANGUAGES, current_language, set_language, t};
 
 use crate::app::{UiState, lock_ui};
 use crate::layout;
-use crate::tearout::{DockAction, PanelId};
+use crate::tearout::{DockAction, DragBackOutcome, PanelId};
 
 /// 设置子窗口的 viewport id（主窗是 ROOT，与其区分开）。
 fn settings_viewport_id() -> egui::ViewportId {
@@ -80,7 +82,8 @@ fn settings_body(ui: &mut egui::Ui, state: &mut UiState) {
 
 /// 打开/保持某个已分离面板的原生子窗口（每帧由主窗对每个 detached 面板调用）。
 ///
-/// 子窗口头部显示同一枚加粗标签 + 「归还」按钮；点「归还」或点窗口 ✕
+/// 子窗口头部显示同一枚加粗标签 + 「归还」按钮；点「归还」、点窗口 ✕、
+/// 或把子窗拖回主窗上方（位置吸附判定，见 [`drag_back_check`]）
 /// 都走 [`DockAction::Reembed`]，主窗原区域的占位随之变回面板本体。
 pub fn show_detached_panel(ctx: &egui::Context, panel: PanelId, shared: &Arc<Mutex<UiState>>) {
     let shared = shared.clone();
@@ -93,6 +96,9 @@ pub fn show_detached_panel(ctx: &egui::Context, panel: PanelId, shared: &Arc<Mut
         if ui.ctx().input(|i| i.viewport().close_requested()) {
             // 用户点子窗口的 ✕：直接回收嵌回主窗原位。
             state.tearout.apply(panel, DockAction::Reembed);
+            return;
+        }
+        if drag_back_check(ui, panel, &mut state) {
             return;
         }
 
@@ -110,4 +116,34 @@ pub fn show_detached_panel(ctx: &egui::Context, panel: PanelId, shared: &Arc<Mut
         ui.separator();
         layout::panel_body(ui, panel, &mut state);
     });
+}
+
+/// 拖回判定（每帧，在子窗回调里执行）。
+///
+/// 子窗拿自己的 `ViewportInfo::outer_rect`（屏幕坐标、ui 点；Windows 可用），
+/// 与主窗每帧写入共享状态的 [`UiState::root_rect`] 走纯函数
+/// [`crate::tearout::drag_back_outcome`]：子窗完整离开主窗一次（武装）后，
+/// 中心回到主窗矩形内即回收合回，主窗下一帧不再 show 本子窗，窗口随之
+/// 关闭、面板回到原位。矩形未知时（Wayland、kittest）永不触发。
+///
+/// 返回是否已回收（调用方应立即返回，不再绘制正文）。
+fn drag_back_check(ui: &egui::Ui, panel: PanelId, state: &mut UiState) -> bool {
+    let child_rect = ui.ctx().input(|i| i.viewport().outer_rect);
+    match crate::tearout::drag_back_outcome(
+        state.root_rect,
+        child_rect,
+        state.tearout.drag_back_armed(panel),
+    ) {
+        DragBackOutcome::StayDetached => false,
+        DragBackOutcome::Arm => {
+            state.tearout.set_drag_back_armed(panel, true);
+            false
+        }
+        DragBackOutcome::Reembed => {
+            state.tearout.apply(panel, DockAction::Reembed);
+            // 主动请求重绘，让主窗尽快收敛占位变回面板本体。
+            ui.ctx().request_repaint();
+            true
+        }
+    }
 }
