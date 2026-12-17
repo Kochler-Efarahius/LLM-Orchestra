@@ -10,3 +10,11 @@ workspace = true
 orch-core = { path = "../orch-core" }
 orch-rig = { path = "../orch-rig" }
 orch-scene = { path = "../orch-scene" }
+image.workspace = true
+wgpu.workspace = true
+
+[dev-dependencies]
+egui_kittest = { workspace = true, features = ["wgpu", "eframe"] }
+eframe.workspace = true
+image.workspace = true
+orch-ui = { path = "../orch-ui" }

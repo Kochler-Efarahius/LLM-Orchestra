@@ -21,6 +21,11 @@ edition = "2024"
 
 [workspace.dependencies]
 eframe = "0.38.1"
+# wgpu 30.0 与 egui-wgpu 0.38.1 内部所用 wgpu 同源（其 workspace 依赖即 "30.0"）。
+wgpu = "30.0"
+# egui_kittest 与 egui 0.38 同版本发布（0.38.1）。
+egui_kittest = "0.38"
+image = "0.25"
 
 [workspace.lints.rust]
 unsafe_code = "deny"

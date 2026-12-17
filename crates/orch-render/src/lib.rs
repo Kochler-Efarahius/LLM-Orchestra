@@ -6,6 +6,10 @@ use orch_core as _;
 use orch_rig as _;
 use orch_scene as _;
 
+pub mod headless;
+
+pub use headless::{render_test_frame, save_png_rgba8};
+
 /// 占位探针：确认 crate 已接入 workspace。
 pub fn orch_render_is_alive() -> bool {
     true
