@@ -9,7 +9,9 @@ use orch_scene as _;
 pub mod headless;
 pub mod stage;
 
-pub use headless::{render_test_frame, save_png_rgba8};
+pub use headless::{
+    PixelRect, alpha_test_layout, render_alpha_test_frame, render_test_frame, save_png_rgba8,
+};
 pub use stage::{install_stage_resources, paint_callback};
 
 /// 占位探针：确认 crate 已接入 workspace。

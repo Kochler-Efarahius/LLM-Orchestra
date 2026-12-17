@@ -138,7 +138,7 @@ pub fn paint_callback(rect: egui::Rect) -> egui::epaint::PaintCallback {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::headless::{create_device_queue, render_frame_pixels};
+    use crate::headless::{TEST_BACKGROUND, create_device_queue, render_frame_pixels};
     // 烟测按 trait 入参约定直接调 paint，需要把 trait 引入作用域。
     use egui_wgpu::CallbackTrait as _;
 
@@ -182,10 +182,18 @@ mod tests {
             screen_size_px: [width, height],
         };
 
-        let pixels = render_frame_pixels(&device, &queue, width, height, &texture, |pass| {
-            pass.set_viewport(0.0, 0.0, width as f32, height as f32, 0.0, 1.0);
-            StageRectCallback.paint(info, pass, &renderer.callback_resources);
-        });
+        let pixels = render_frame_pixels(
+            &device,
+            &queue,
+            width,
+            height,
+            &texture,
+            TEST_BACKGROUND,
+            |pass| {
+                pass.set_viewport(0.0, 0.0, width as f32, height as f32, 0.0, 1.0);
+                StageRectCallback.paint(info, pass, &renderer.callback_resources);
+            },
+        );
 
         // 四角是清屏底色（sRGB 后约 [56, 63, 80]），正中是品红矩形。
         for (x, y) in [
