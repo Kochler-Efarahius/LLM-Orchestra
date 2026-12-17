@@ -1,0 +1,103 @@
+//! 独立原生子窗口（egui viewport，M1-08 / A35）：设置窗口与 tear-out 面板窗口。
+//!
+//! 全部用 `show_viewport_deferred`：回调要求 `Send + Sync + 'static`，
+//! 因此界面状态放在 `Arc<Mutex<UiState>>`（见 [`crate::app`]）里共享，
+//! 主窗与子窗口读写同一份。非模态、非标签页；主窗每帧对应该存在的子窗口
+//! 调用一次 show，不再调用即关闭（回收 / 设置关闭都走这条路）。
+
+use std::sync::{Arc, Mutex};
+
+use eframe::egui;
+
+use crate::app::{UiState, lock_ui};
+use crate::layout;
+use crate::placeholders as ph;
+use crate::tearout::{DockAction, PanelId};
+
+/// 设置子窗口的 viewport id（主窗是 ROOT，与其区分开）。
+fn settings_viewport_id() -> egui::ViewportId {
+    // Id::unique 按来源哈希，同一字符串每帧得到同一 id（viewport id 必须跨帧稳定）。
+    egui::ViewportId(egui::Id::unique("orch_settings_vp"))
+}
+
+/// 打开/保持设置子窗口（非模态、可重复开关；每帧由主窗调用）。
+///
+/// 关闭路径有三条：顶栏按钮再点一次、窗口内「关闭」按钮、窗口 ✕
+/// （子回调里检测 `close_requested`，把共享的 settings_open 置回 false，
+/// 主窗下一帧就不再 show，窗口随之关闭；不影响主窗）。
+pub fn show_settings(ctx: &egui::Context, shared: &Arc<Mutex<UiState>>) {
+    let shared = shared.clone();
+    ctx.show_viewport_deferred(
+        settings_viewport_id(),
+        egui::ViewportBuilder::default()
+            .with_title(ph::SETTINGS_TITLE)
+            .with_inner_size(egui::vec2(360.0, 280.0))
+            .with_resizable(true),
+        move |ui, _class| {
+            let mut state = lock_ui(&shared);
+            if ui.ctx().input(|i| i.viewport().close_requested()) {
+                state.settings_open = false;
+                return;
+            }
+            settings_body(ui, &mut state);
+        },
+    );
+}
+
+/// 设置窗口正文（M1 全部静态占位，M6 才实装语言与主题）。
+fn settings_body(ui: &mut egui::Ui, state: &mut UiState) {
+    let _ = ui.add(egui::Label::new(
+        egui::RichText::new(ph::SETTINGS_TITLE).strong().heading(),
+    ));
+    ui.separator();
+
+    let _ = ui.strong(ph::SETTINGS_SECTION_LANGUAGE);
+    let _ = ui.radio(true, ph::SETTINGS_LANGUAGE_ZH);
+    ui.label(ph::SETTINGS_LANG_NOTE);
+    ui.add_space(8.0);
+
+    let _ = ui.strong(ph::SETTINGS_SECTION_THEME);
+    let _ = ui.radio(true, ph::SETTINGS_THEME_LIGHT);
+    let _ = ui.radio(false, ph::SETTINGS_THEME_DARK);
+    ui.add_space(12.0);
+
+    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        if ui.button(ph::SETTINGS_BTN_CLOSE).clicked() {
+            state.settings_open = false;
+        }
+    });
+}
+
+/// 打开/保持某个已分离面板的原生子窗口（每帧由主窗对每个 detached 面板调用）。
+///
+/// 子窗口头部显示同一枚加粗标签 + 「归还」按钮；点「归还」或点窗口 ✕
+/// 都走 [`DockAction::Reembed`]，主窗原区域的占位随之变回面板本体。
+pub fn show_detached_panel(ctx: &egui::Context, panel: PanelId, shared: &Arc<Mutex<UiState>>) {
+    let shared = shared.clone();
+    let builder = egui::ViewportBuilder::default()
+        .with_title(panel.title())
+        .with_inner_size(panel.default_window_size())
+        .with_resizable(true);
+    ctx.show_viewport_deferred(panel.viewport_id(), builder, move |ui, _class| {
+        let mut state = lock_ui(&shared);
+        if ui.ctx().input(|i| i.viewport().close_requested()) {
+            // 用户点子窗口的 ✕：直接回收嵌回主窗原位。
+            state.tearout.apply(panel, DockAction::Reembed);
+            return;
+        }
+
+        // 头部：同一枚加粗标签（标题用途）+ 「归还」按钮。
+        ui.horizontal(|ui| {
+            let _ = ui.add(egui::Label::new(
+                egui::RichText::new(panel.title()).strong().heading(),
+            ));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.button(ph::BTN_REEMBED).clicked() {
+                    state.tearout.apply(panel, DockAction::Reembed);
+                }
+            });
+        });
+        ui.separator();
+        layout::panel_body(ui, panel, &mut state);
+    });
+}

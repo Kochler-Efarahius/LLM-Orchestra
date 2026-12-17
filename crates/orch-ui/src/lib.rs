@@ -10,6 +10,8 @@ use orch_scene as _;
 pub mod app;
 pub mod layout;
 pub mod placeholders;
+pub mod tearout;
+pub mod viewports;
 
 /// eframe 启动结果别名（供 orch-app 的 bin 入口使用）。
 pub type StartupResult = eframe::Result<()>;

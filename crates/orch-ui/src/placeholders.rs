@@ -10,6 +10,44 @@ pub const MENU_MORE: &str = "…"; // TODO(M6-i18n): 抽键进 locales
 /// 各分区正文占位
 pub const SECTION_PLACEHOLDER_BODY: &str = "（占位）"; // TODO(M6-i18n): 抽键进 locales
 
+// —— 顶栏（M1-08：状态栏取消，信息上移为顶栏） ——
+
+/// 顶栏「设置」按钮（开/关设置子窗口）
+pub const BTN_TOPBAR_SETTINGS: &str = "设置"; // TODO(M6-i18n): 抽键进 locales
+
+// —— 面板标签与 tear-out（M1-08，A35） ——
+
+/// 舞台区加粗标签（兼 tear-out 拖动手柄）
+pub const STAGE_TITLE: &str = "舞台"; // TODO(M6-i18n): 抽键进 locales
+/// 时间轴区加粗标签（兼 tear-out 拖动手柄）
+pub const TIMELINE_TITLE: &str = "时间轴"; // TODO(M6-i18n): 抽键进 locales
+/// 面板分离后主窗原区域的占位标题
+pub const PANEL_DETACHED_NOTICE: &str = "面板已分离"; // TODO(M6-i18n): 抽键进 locales
+/// 面板分离后主窗原区域的占位提示
+pub const PANEL_DETACHED_HINT: &str =
+    "此面板已在独立窗口中打开；点「归还」放回主窗口，或直接关闭那个窗口。"; // TODO(M6-i18n): 抽键进 locales
+/// 「归还」按钮（主窗占位区与分离子窗口共用）
+pub const BTN_REEMBED: &str = "归还"; // TODO(M6-i18n): 抽键进 locales
+
+// —— 设置子窗口（M1-08：占位项，M6 才实装） ——
+
+/// 设置窗口标题
+pub const SETTINGS_TITLE: &str = "设置"; // TODO(M6-i18n): 抽键进 locales
+/// 设置分区标题：语言
+pub const SETTINGS_SECTION_LANGUAGE: &str = "语言"; // TODO(M6-i18n): 抽键进 locales
+/// 语言选项：简体中文（静态占位）
+pub const SETTINGS_LANGUAGE_ZH: &str = "简体中文"; // TODO(M6-i18n): 抽键进 locales
+/// 语言分区备注
+pub const SETTINGS_LANG_NOTE: &str = "（多语言切换待 M6-i18n 接入）"; // TODO(M6-i18n): 抽键进 locales
+/// 设置分区标题：主题
+pub const SETTINGS_SECTION_THEME: &str = "主题"; // TODO(M6-i18n): 抽键进 locales
+/// 主题选项：亮色（当前）
+pub const SETTINGS_THEME_LIGHT: &str = "亮色"; // TODO(M6-i18n): 抽键进 locales
+/// 主题选项：暗色（静态占位）
+pub const SETTINGS_THEME_DARK: &str = "暗色"; // TODO(M6-i18n): 抽键进 locales
+/// 设置窗口「关闭」按钮
+pub const SETTINGS_BTN_CLOSE: &str = "关闭"; // TODO(M6-i18n): 抽键进 locales
+
 // —— 左面板：音轨 ——
 
 /// 工程名下拉的默认项
@@ -88,7 +126,7 @@ pub const TL_TIME_PLACEHOLDER: &str = "00:00 / 00:00"; // TODO(M6-i18n): 抽键�
 /// 小节标尺区占位文字
 pub const TL_RULER_PLACEHOLDER: &str = "小节标尺（占位）"; // TODO(M6-i18n): 抽键进 locales
 
-// —— 状态栏 ——
+// —— 顶栏信息（原状态栏文案，M1-08 上移进顶栏复用） ——
 
 /// 软件显示名
 pub const STATUS_APP_NAME: &str = "大语言模型交响乐团"; // TODO(M6-i18n): 抽键进 locales

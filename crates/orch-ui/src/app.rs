@@ -1,8 +1,12 @@
-//! eframe 应用外壳：窗口选项、亮色主题、面板拼装入口。
+//! eframe 应用外壳：窗口选项、亮色主题、顶栏五区拼装、tear-out 子窗口派发。
+
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use eframe::egui;
 
 use crate::layout;
+use crate::tearout::{DockAction, DragOutcome, PanelId};
+use crate::viewports;
 
 /// 面板开合与界面开关的临时状态（M1-02 只接了开关本身，尚无业务效果）。
 pub struct PanelFlags {
@@ -14,9 +18,48 @@ pub struct PanelFlags {
     pub right_open: bool,
 }
 
-/// 应用外壳：实现 [`eframe::App`]，在根 Ui 上按序拼装五区面板。
+/// 主窗与全部子窗口共享的界面状态。
+///
+/// deferred viewport 的回调要求 `Send + Sync + 'static`，不能借用 AppShell
+/// 的字段，所以整份状态放进 `Arc<Mutex<UiState>>`，主窗与子窗口读写同一份。
+pub struct UiState {
+    /// 面板开合等开关。
+    pub flags: PanelFlags,
+    /// 四面板嵌/分离停靠状态（纯函数状态机见 [`crate::tearout`]）。
+    pub tearout: crate::tearout::TearoutState,
+    /// 设置子窗口是否开着。
+    pub settings_open: bool,
+    /// 正被拖动标签的面板（拖动中暂存；指针出主窗即分离）。
+    pub drag: Option<PanelId>,
+}
+
+impl Default for UiState {
+    fn default() -> Self {
+        Self {
+            flags: PanelFlags {
+                edit_seats: false,
+                left_open: true,
+                right_open: true,
+            },
+            tearout: crate::tearout::TearoutState::default(),
+            settings_open: false,
+            drag: None,
+        }
+    }
+}
+
+/// 锁住共享 UI 状态；Mutex 中毒时恢复数据继续跑，避免一次 panic 连坐全部窗口。
+pub fn lock_ui(state: &Mutex<UiState>) -> MutexGuard<'_, UiState> {
+    state
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// 应用外壳：实现 [`eframe::App`]，在根 Ui 上按序拼装顶栏与五区面板，
+/// 并为设置窗 / 已分离面板派发原生子窗口。
 pub struct AppShell {
-    flags: PanelFlags,
+    /// 主窗与子窗口共享状态（deferred 回调经由 Arc 读写）。
+    state: Arc<Mutex<UiState>>,
 }
 
 impl AppShell {
@@ -26,24 +69,68 @@ impl AppShell {
         // 使全局样式落到 egui 的 Visuals::light()，不依赖库默认值。
         cc.egui_ctx.set_theme(egui::Theme::Light);
         Self {
-            flags: PanelFlags {
-                edit_seats: false,
-                left_open: true,
-                right_open: true,
-            },
+            state: Arc::new(Mutex::new(UiState::default())),
+        }
+    }
+
+    /// 拖出判定（A35）：拖着的标签一旦把指针带出主窗矩形即分离。
+    ///
+    /// 判定逻辑纯函数化在 [`crate::tearout::drag_outcome`]，这里只做接线。
+    fn handle_drag(ctx: &egui::Context, state: &mut UiState) {
+        let Some(panel) = state.drag else {
+            return;
+        };
+        let (primary_down, latest_pos, viewport_rect) = ctx.input(|i| {
+            (
+                i.pointer.primary_down(),
+                i.pointer.latest_pos(),
+                i.viewport_rect(),
+            )
+        });
+        match crate::tearout::drag_outcome(viewport_rect, primary_down, latest_pos) {
+            DragOutcome::KeepDragging => {}
+            DragOutcome::Cancel => state.drag = None,
+            DragOutcome::Detach => {
+                state.tearout.apply(panel, DockAction::Detach);
+                state.drag = None;
+            }
         }
     }
 }
 
 impl eframe::App for AppShell {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        // 面板添加顺序即摆放顺序（先加的靠外缘）：状态栏最底，时间轴通栏且在其上，
+        let ctx = ui.ctx().clone();
+
+        // —— 主窗布局 ——
+        // 面板添加顺序即摆放顺序（先加的靠外缘）：顶栏最顶，时间轴通栏且在最底，
         // 左右面板只到时间轴上缘，舞台吃掉剩余中央区域。
-        layout::status_bar(ui);
-        layout::timeline(ui);
-        layout::left_tracks(ui, &mut self.flags);
-        layout::right_inspector(ui, &mut self.flags);
-        layout::center_stage(ui, &mut self.flags);
+        {
+            let mut state = lock_ui(&self.state);
+            Self::handle_drag(&ctx, &mut state);
+            layout::top_bar(ui, &mut state);
+            layout::timeline(ui, &mut state);
+            layout::left_tracks(ui, &mut state);
+            layout::right_inspector(ui, &mut state);
+            layout::center_stage(ui, &mut state);
+        }
+
+        // —— 子窗口派发 ——
+        // show_viewport_deferred 只是注册回调（稍后才执行），但稳妥起见先读出
+        // 该开哪些窗口、放下锁，再注册；子回调内部各自短暂上锁。
+        let (settings_open, detached) = {
+            let state = lock_ui(&self.state);
+            (
+                state.settings_open,
+                state.tearout.detached().collect::<Vec<_>>(),
+            )
+        };
+        if settings_open {
+            viewports::show_settings(&ctx, &self.state);
+        }
+        for panel in detached {
+            viewports::show_detached_panel(&ctx, panel, &self.state);
+        }
     }
 }
 
@@ -54,7 +141,7 @@ impl eframe::App for AppShell {
 pub fn run() -> crate::StartupResult {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("LLM's Orchestra") // 窗口标题任意；正式显示名在状态栏。
+            .with_title("LLM's Orchestra") // 窗口标题任意；正式显示名在顶栏。
             .with_inner_size(egui::vec2(1600.0, 900.0))
             .with_min_inner_size(egui::vec2(1280.0, 720.0))
             .with_position(egui::pos2(0.0, 0.0)), // 本机多屏会级联偏移，钉住原点。
