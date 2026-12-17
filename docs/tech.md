@@ -1,4 +1,4 @@
-> 状态：✍ 草稿 ｜ 最后更新：2026-12-17 ｜ 上游来源：00_plan/PLAN.md v0.9 第 4、7 节
+> 状态：✍ 草稿 ｜ 最后更新：2026-12-17 ｜ 上游来源：00_plan/PLAN.md v1.0 第 4、7 节
 
 # 架构与目录
 
@@ -24,7 +24,7 @@ MIDI ─► orch-midi ──┴► 声部轨（音符事件 + 响度）
 - **渲染**：wgpu；预览与导出共用管线；矢量小配件用 `resvg 0.51` 渲染（Apache-2.0 OR MIT，linebender 维护），静态配件按需缓存栅格化。**离屏导出（已定）**：无窗口渲染到 `Rgba8UnormSrgb` 纹理（usage 含 RENDER_ATTACHMENT | COPY_SRC），`copy_texture_to_buffer` 读回（缓冲行距 256 字节对齐）；渲染混合通常产出 premultiplied alpha，而 PNG / ProRes 消费 straight alpha，读回后转换，防透明边缘光晕（一手来源：learn-wgpu「Wgpu without a window」章节 + docs.rs wgpu TextureFormat）。**性能硬前提**：全部角色图层入纹理图集、按图集合批，禁止散纹理逐图层提交 draw call——这是「100 人 @60fps 不设编制上限」成立的前提。**100 人基准口径（M1 后建基准工具，M7 验收）**：三管编制 100 人全员动画，帧时间 p95 < 16.6 ms（60 fps），另记录 draw call 数与显存占用；GPU 性能 CI 测不了，以开发机跑分 + 每次渲染改动回归对比为准。
 - **骨骼**：自研轻量格式——骨骼层级、插槽、附件图层、双骨 IK、绘制顺序切换；手指用「手型附件」切换。
 - **音频**：symphonia 0.6 解码（MPL-2.0，文件级 copyleft，与 GPL-3.0 主项目兼容；100% 安全 Rust，解码性能官方称在 FFmpeg ±15%），目标四格式核实通过：WAV / FLAC / OGG+Vorbis 默认启用，MP3 需显式开 feature flag；rodio / cpal 播放。
-- **视频编码（挂账 A32）**：四种导出格式里 PNG 序列纯 Rust 可写（`image` crate），WAV 纯 Rust 可写（`hound`）；ProRes 4444 / WebM VP9 / qtrle 无纯 Rust 编码器，需捆绑 ffmpeg（涉 LGPL 许可合规与分发体积）或要求用户自备——选型见第 9 节 A32，M5 开工前定稿。
+- **视频编码（A32 已定稿）**：捆绑 **ffmpeg（LGPL 构建）**，安装包与便携 zip 附带 ffmpeg.exe，经命令行调用（进程隔离、不链接库，LGPL 合规最干净）；分发时附 LGPL 许可文本与源码获取链接。编码映射：ProRes 4444 → `prores_ks`；WebM VP9 alpha → `libvpx-vp9`（auto-alpha）；qtrle → ffmpeg 内置编码器。PNG 序列与 WAV 走纯 Rust（`image` / `hound`），不经 ffmpeg。具体 LGPL 构建源在 M5-05 核实。
 - **工程文件**：`orch-core` 领域模型序列化为 `.lorchestra`（JSON，`schemas/` 附 JSON Schema），撤销用命令模式、只覆盖席位 / 力度 / 表情三类编辑（F-18、F-21）；导出走工程快照（F-13）。
 - **确定性**：`时间 t + 工程 → 画面` 是纯函数。
 
