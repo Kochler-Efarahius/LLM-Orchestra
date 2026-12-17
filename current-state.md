@@ -10,7 +10,8 @@
 - 设置窗验收修复（用户反馈后）：18 包补 settings-section-theme 缺键，orch-ui 显式安装 Windows 系统字体回退链（雅黑/正黑/Malgun/游ゴシック/Segoe），orch-i18n 新增源码引用键防回归扫描，亮色经 ThemePreference::Light 钉死（eframe 0.38 无 follow_system_theme 字段，已源码核实）。字体子集化仍按规划留 M6-05。
 - M1-08 已收口（试用+复验两轮反馈全部落地）：子窗「归还」按钮删除、主窗占位取消（其余分区自动填充）、分区拖调上限放宽至 80..=4000（实际受窗口约束，舞台拖出后空缺可手动拉满），回收走拖回与关窗两条路径，btn-reembed/panel-detached-notice 死键清理，fmt/clippy/test 全绿。M1-09 换边已取消。
 - M1-03 渲染最小闭环完成（2026-12-18）：舞台 PaintCallback 走 wgpu 清屏（深蓝黑）+ 居中品红测试矩形（占舞台约 60%），窗口路与 headless 快照共用同一回调（orch-render/src/stage.rs）；顺带修复 headless 读回行距错位 bug（宽度非 256 字节对齐时逐行错位，对 M1-04 离屏读回同样关键）；preview-placeholder 键已从 18 包删除。快照 local/shots/m1-03_stage_rect.png 验收。
-- 下一项：M1-04 离屏渲染 + straight alpha 读回（方案见 docs/tech.md：Rgba8UnormSrgb 纹理 + copy_texture_to_buffer、256 字节行距对齐、premultiplied→straight 转换）→ M1-05 CI（仅 main push 触发）。run-app.cmd 保持本地；子窗「黑底」仍待用户截图定位（疑系统标题栏装饰），自绘亮色标题栏为 M7 候选。
+- M1-04 离屏渲染 + straight alpha 完成（2026-12-18）：orch-render/src/headless.rs 落地离屏管线——透明底 + 半透明/软边品红测试图层真预乘渲染、sRGB 线性域 premultiplied→straight 转换（字节域直除会系统性调亮，已实测验证）、PNG 纯 Rust 写出；像素级断言渐变边缘无光晕、alpha=0 区纯净。快照 local/shots/m1-04_alpha_offscreen.png 验收。本机全量并行测试曾报 os error 1455（页面文件耗尽，-j 2 可过），CI 需留意 runner 内存。
+- 下一项：M1-05 CI（GitHub Actions Windows runner，仅 main push 触发，fmt+clippy+test，验证 DX12/WARP 与中文字体）。run-app.cmd 保持本地；子窗「黑底」仍待用户截图定位（疑系统标题栏装饰），自绘亮色标题栏为 M7 候选。
 - 已有远端 [LLM-Orchestra](https://github.com/Kochler-Efarahius/LLM-Orchestra)，本地目录名保留。直提 main + push，提交标题中文在前英文在后。
 
 ## 本轮规划
